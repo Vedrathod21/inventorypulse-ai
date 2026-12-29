@@ -1,4 +1,5 @@
 import express, { type NextFunction, type Request, type Response } from "express";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -9,6 +10,7 @@ import {
   type UserRole,
 } from "./src/auth.js";
 import { InventoryDatabase } from "./src/db/database.js";
+import { logEvent } from "./src/logger.js";
 import type { CodeSignal, SaaSSignal, TelemetrySignal } from "./src/discovery.js";
 import {
   buildComplianceEvaluations,
@@ -845,13 +847,23 @@ app.patch("/systems/:system_id", requireAuth, requireRole("admin", "governor"), 
     res.status(404).json({ detail: "System not found" });
     return;
   }
+  const actor = getActor(req);
+  const changedFields = Object.keys(patch);
   governance.recordAudit({
-    actor: getActor(req),
+    actor,
     action: "system_updated",
     entity_type: "system",
     entity_id: updated.id,
     entity_name: updated.name,
-    summary: `Updated fields: ${Object.keys(patch).join(", ") || "none"}.`,
+    summary: `Updated fields: ${changedFields.join(", ") || "none"}.`,
+  });
+  governance.recordSystemChange({
+    system_id: updated.id,
+    system_name: updated.name,
+    change_type: "metadata_updated",
+    actor,
+    summary: `Updated fields: ${changedFields.join(", ") || "none"}.`,
+    changes: patch as Record<string, unknown>,
   });
   res.json(updated);
 });
@@ -880,13 +892,22 @@ app.post("/systems/:system_id/audit", requireAuth, requireRole("admin", "governo
     res.status(404).json({ detail: "System not found" });
     return;
   }
+  const actor = getActor(req);
   governance.recordAudit({
-    actor: getActor(req),
+    actor,
     action: "system_audited",
     entity_type: "system",
     entity_id: system.id,
     entity_name: system.name,
     summary: `Marked audited; status=${system.status}, shadow=${system.is_shadow}.`,
+  });
+  governance.recordSystemChange({
+    system_id: system.id,
+    system_name: system.name,
+    change_type: "audited",
+    actor,
+    summary: `Marked audited; status=${system.status}, shadow=${system.is_shadow}.`,
+    changes: { status: system.status, is_shadow: system.is_shadow, last_audited: system.last_audited },
   });
   res.json(system);
 });
@@ -909,15 +930,35 @@ app.patch("/systems/:system_id/risk", requireAuth, requireRole("admin", "governo
     res.status(404).json({ detail: "System not found" });
     return;
   }
+  const actor = getActor(req);
   governance.recordAudit({
-    actor: getActor(req),
+    actor,
     action: "risk_updated",
     entity_type: "system",
     entity_id: system.id,
     entity_name: system.name,
     summary: `Human-assigned risk level set to '${rawRisk}'.`,
   });
+  governance.recordSystemChange({
+    system_id: system.id,
+    system_name: system.name,
+    change_type: "risk_updated",
+    actor,
+    summary: `Risk level set to '${rawRisk}'${category ? ` (${category})` : ""}.`,
+    changes: { risk_level: rawRisk, eu_ai_act_category: category ?? system.eu_ai_act_category },
+  });
   res.json(system);
+});
+
+app.get("/systems/:system_id/history", requireAuth, (req: Request, res: Response) => {
+  const system = service.get(req.params.system_id);
+  if (!system) {
+    res.status(404).json({ detail: "System not found" });
+    return;
+  }
+  const limitParam = Number.parseInt(String(req.query.limit ?? "50"), 10);
+  const limit = Number.isFinite(limitParam) ? Math.min(200, Math.max(1, limitParam)) : 50;
+  res.json(governance.listSystemHistory(system.id, limit));
 });
 
 app.post("/pulse", requireAuth, requireRole("admin", "governor"), (req: Request, res: Response) => {
@@ -1340,6 +1381,48 @@ app.get("/compliance/frameworks", requireAuth, (_req: Request, res: Response) =>
   );
 });
 
+app.get("/compliance/questionnaires", requireAuth, (req: Request, res: Response) => {
+  const frameworkId = typeof req.query.framework_id === "string" && req.query.framework_id.trim()
+    ? req.query.framework_id.trim()
+    : undefined;
+  res.json(governance.listQuestionnaireResponses(frameworkId));
+});
+
+app.post("/compliance/questionnaires", requireAuth, requireRole("admin", "governor", "auditor"), (req: Request, res: Response) => {
+  const body = req.body as Record<string, unknown> | undefined;
+  const frameworkId = typeof body?.framework_id === "string" ? body.framework_id.trim() : "";
+  const questionId = typeof body?.question_id === "string" ? body.question_id.trim() : "";
+  const questionText = typeof body?.question_text === "string" ? body.question_text.trim() : "";
+  const response = typeof body?.response === "string" ? body.response.trim() : "";
+  const allowedResponses = ["yes", "partial", "no", "n_a"];
+  if (!frameworkId || !questionId || !questionText) {
+    res.status(422).json({ detail: "Fields 'framework_id', 'question_id', and 'question_text' are required." });
+    return;
+  }
+  if (!allowedResponses.includes(response)) {
+    res.status(422).json({ detail: `Invalid response. Expected one of: ${allowedResponses.join(", ")}` });
+    return;
+  }
+  const saved = governance.saveQuestionnaireResponse({
+    framework_id: frameworkId,
+    question_id: questionId,
+    question_text: questionText,
+    response: response as "yes" | "partial" | "no" | "n_a",
+    owner: typeof body?.owner === "string" && body.owner.trim() ? body.owner.trim() : null,
+    evidence_note: typeof body?.evidence_note === "string" && body.evidence_note.trim() ? body.evidence_note.trim() : null,
+    updated_by: getActor(req),
+  });
+  governance.recordAudit({
+    actor: getActor(req),
+    action: "questionnaire_updated",
+    entity_type: "governance",
+    entity_id: saved.id,
+    entity_name: `${saved.framework_id}:${saved.question_id}`,
+    summary: `Recorded questionnaire response '${saved.response}' for ${saved.framework_id} (${saved.question_id}).`,
+  });
+  res.json(saved);
+});
+
 app.get("/governance/decisions", requireAuth, (_req: Request, res: Response) => {
   res.json(governance.listDecisions());
 });
@@ -1392,6 +1475,14 @@ app.post("/governance/decisions", requireAuth, requireRole("admin", "governor"),
     nextShadow = false;
   }
   service.updateSystem(system.id, { status: nextStatus, is_shadow: nextShadow });
+  governance.recordSystemChange({
+    system_id: system.id,
+    system_name: system.name,
+    change_type: "governance_decision",
+    actor: reviewer,
+    summary: `Decision '${decision}': ${rationale}`,
+    changes: { decision, status: nextStatus, is_shadow: nextShadow, review_due: reviewDue },
+  });
   if (decision === "approve" || decision === "exception_granted") {
     service.markAudited(system.id);
   }
@@ -1565,10 +1656,17 @@ app.get("/snapshot", requireAuth, (_req: Request, res: Response) => {
   res.json(service.snapshot());
 });
 
-app.get("/audit/export", requireAuth, requireRole("admin", "governor", "auditor"), (_req: Request, res: Response) => {
+app.get("/exports/history", requireAuth, requireRole("admin", "governor", "auditor"), (req: Request, res: Response) => {
+  const limitParam = Number.parseInt(String(req.query.limit ?? "50"), 10);
+  const limit = Number.isFinite(limitParam) ? Math.min(200, Math.max(1, limitParam)) : 50;
+  res.json(governance.listExportHistory(limit));
+});
+
+app.get("/audit/export", requireAuth, requireRole("admin", "governor", "auditor"), (req: Request, res: Response) => {
   const base = service.exportAuditJson();
-  res.json({
+  const payload = {
     ...base,
+    export_version: "2.4.0",
     enterprise_summary: {
       frameworks: buildComplianceEvaluations(
         service.listSystems(),
@@ -1578,14 +1676,42 @@ app.get("/audit/export", requireAuth, requireRole("admin", "governor", "auditor"
       vendor_count: governance.vendorCount(),
       open_incidents: governance.listIncidents().filter((i) => i.status !== "resolved").length,
       governance_decisions: governance.listDecisions().length,
+      questionnaire_responses: governance.listQuestionnaireResponses().length,
     },
-  });
+  };
+  const serialized = JSON.stringify(payload);
+  const checksum = createHash("sha256").update(serialized).digest("hex");
+  if (String(req.query.preview ?? "") !== "1") {
+    governance.recordExport({
+      format: "json",
+      report_version: "2.4.0",
+      actor: getActor(req),
+      record_count: base.systems.length,
+      filter_summary: "full_register",
+      checksum_sha256: checksum,
+    });
+  }
+  res.setHeader("X-Export-SHA256", checksum);
+  res.json(payload);
 });
 
-app.get("/audit/export.csv", requireAuth, requireRole("admin", "governor", "auditor"), (_req: Request, res: Response) => {
+app.get("/audit/export.csv", requireAuth, requireRole("admin", "governor", "auditor"), (req: Request, res: Response) => {
+  const csv = service.exportAuditCsv();
+  const checksum = createHash("sha256").update(csv).digest("hex");
+  if (String(req.query.preview ?? "") !== "1") {
+    governance.recordExport({
+      format: "csv",
+      report_version: "2.4.0",
+      actor: getActor(req),
+      record_count: service.listSystems().length,
+      filter_summary: "full_register",
+      checksum_sha256: checksum,
+    });
+  }
+  res.setHeader("X-Export-SHA256", checksum);
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", 'attachment; filename="inventorypulse-ai-register.csv"');
-  res.send(service.exportAuditCsv());
+  res.send(csv);
 });
 
 app.post("/audit/import", requireAuth, requireRole("admin", "governor"), (req: Request, res: Response) => {
@@ -1620,8 +1746,12 @@ app.get("/", (_req: Request, res: Response) => {
 });
 
 // Safe global error handler (never leaks stack traces or DB internals)
-app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-  console.error("Unhandled server error:", err.message);
+app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
+  logEvent("error", "unhandled_server_error", {
+    method: req.method,
+    path: req.path,
+    error: err.message,
+  });
   res.status(500).json({ detail: "Internal server error" });
 });
 
@@ -1647,8 +1777,12 @@ const host = process.env.HOST ?? "0.0.0.0";
 
 if (process.env.NODE_ENV !== "test") {
   app.listen(port, host, () => {
-    console.log(`InventoryPulse AI listening on http://${host}:${port}`);
-    console.log(`Storage: ${db.location} (${db.listMigrations().length} migrations applied)`);
-    console.log(`API docs: http://${host}:${port}/docs`);
+    logEvent("info", "server_started", {
+      url: `http://${host}:${port}`,
+      storage: db.location,
+      migrations_applied: db.listMigrations().length,
+      auth_enabled: isAuthEnabled(),
+      version: "2.4.0",
+    });
   });
 }

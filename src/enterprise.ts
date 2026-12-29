@@ -323,6 +323,60 @@ export function buildComplianceEvaluations(
       readiness_pct: pct(gdprControls),
       controls: gdprControls,
     },
+    {
+      id: "soc_2",
+      name: "SOC 2 (Trust Services)",
+      version: "2022",
+      disclaimer,
+      readiness_pct: pct([
+        mk("soc2-cc6", "CC6.1", "Access & Ownership Accountability", "All active AI systems have named accountable owners.", missingOwner),
+        mk("soc2-cc7", "CC7.2", "Shadow AI Monitoring & Triage", "No unresolved shadow AI systems remain outside governance.", shadowSystems),
+        {
+          id: "soc2-cc7-inc",
+          reference: "CC7.3",
+          title: "High/Critical Incident Response",
+          description: "Open high/critical AI incidents are actively resolved or mitigated.",
+          passed_count: openCriticalIncidents.length === 0 ? 1 : 0,
+          total_count: 1,
+          status: openCriticalIncidents.length === 0 ? "pass" : "gap",
+          affected_system_ids: Array.from(new Set(openCriticalIncidents.flatMap((i) => i.affected_system_ids))),
+        },
+        mk("soc2-cc9", "CC9.2", "Vendor & Third-Party Risk Management", "Embedded SaaS AI tools link to vendors with verified DPAs.", unreviewedVendors, embeddedSystems.length, embeddedSystems.length === 0),
+      ]),
+      controls: [
+        mk("soc2-cc6", "CC6.1", "Access & Ownership Accountability", "All active AI systems have named accountable owners.", missingOwner),
+        mk("soc2-cc7", "CC7.2", "Shadow AI Monitoring & Triage", "No unresolved shadow AI systems remain outside governance.", shadowSystems),
+        {
+          id: "soc2-cc7-inc",
+          reference: "CC7.3",
+          title: "High/Critical Incident Response",
+          description: "Open high/critical AI incidents are actively resolved or mitigated.",
+          passed_count: openCriticalIncidents.length === 0 ? 1 : 0,
+          total_count: 1,
+          status: openCriticalIncidents.length === 0 ? "pass" : "gap",
+          affected_system_ids: Array.from(new Set(openCriticalIncidents.flatMap((i) => i.affected_system_ids))),
+        },
+        mk("soc2-cc9", "CC9.2", "Vendor & Third-Party Risk Management", "Embedded SaaS AI tools link to vendors with verified DPAs.", unreviewedVendors, embeddedSystems.length, embeddedSystems.length === 0),
+      ],
+    },
+    {
+      id: "iso_27001",
+      name: "ISO/IEC 27001",
+      version: "2022",
+      disclaimer,
+      readiness_pct: pct([
+        mk("iso27-a59", "A.5.9", "AI Asset Inventory Complete", "All discovered AI assets are registered with ownership.", missingOwner),
+        mk("iso27-a519", "A.5.19", "Supplier Security Review", "Third-party embedded AI vendors carry DPA verification.", unreviewedVendors, embeddedSystems.length, embeddedSystems.length === 0),
+        mk("iso27-a512", "A.5.12", "Information Classification", "Data processing categories are cataloged per AI asset.", missingDataCategories),
+        mk("iso27-a82", "A.8.2 / Audit", "Periodic Security Audit Logged", "Systems carry a recorded governance audit timestamp.", neverAudited),
+      ]),
+      controls: [
+        mk("iso27-a59", "A.5.9", "AI Asset Inventory Complete", "All discovered AI assets are registered with ownership.", missingOwner),
+        mk("iso27-a519", "A.5.19", "Supplier Security Review", "Third-party embedded AI vendors carry DPA verification.", unreviewedVendors, embeddedSystems.length, embeddedSystems.length === 0),
+        mk("iso27-a512", "A.5.12", "Information Classification", "Data processing categories are cataloged per AI asset.", missingDataCategories),
+        mk("iso27-a82", "A.8.2 / Audit", "Periodic Security Audit Logged", "Systems carry a recorded governance audit timestamp.", neverAudited),
+      ],
+    },
   ];
 }
 
@@ -979,5 +1033,274 @@ export class EnterpriseGovernanceStore {
       by_vendor: byVendor,
       assessments: assessments.sort((a, b) => b.score - a.score),
     };
+  }
+
+  recordSystemChange(input: {
+    system_id: string;
+    system_name: string;
+    change_type: string;
+    actor: string;
+    summary: string;
+    changes?: Record<string, unknown>;
+  }): {
+    id: string;
+    system_id: string;
+    system_name: string;
+    change_type: string;
+    actor: string;
+    summary: string;
+    changes: Record<string, unknown>;
+    changed_at: string;
+  } {
+    const id = randomUUID();
+    const changedAt = utcNowIso();
+    const changes = input.changes ?? {};
+    this.db.sqlite
+      .prepare(
+        `INSERT INTO system_change_history (id, system_id, system_name, change_type, actor, summary, changes_json, changed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        id,
+        input.system_id,
+        input.system_name,
+        input.change_type,
+        input.actor,
+        input.summary,
+        JSON.stringify(changes),
+        changedAt,
+      );
+    return {
+      id,
+      system_id: input.system_id,
+      system_name: input.system_name,
+      change_type: input.change_type,
+      actor: input.actor,
+      summary: input.summary,
+      changes,
+      changed_at: changedAt,
+    };
+  }
+
+  listSystemHistory(systemId: string, limit = 50): Array<{
+    id: string;
+    system_id: string;
+    system_name: string;
+    change_type: string;
+    actor: string;
+    summary: string;
+    changes: Record<string, unknown>;
+    changed_at: string;
+  }> {
+    const rows = this.db.sqlite
+      .prepare(
+        `SELECT id, system_id, system_name, change_type, actor, summary, changes_json, changed_at
+         FROM system_change_history WHERE system_id = ? ORDER BY changed_at DESC LIMIT ?`,
+      )
+      .all(systemId, limit) as Array<{
+      id: string;
+      system_id: string;
+      system_name: string;
+      change_type: string;
+      actor: string;
+      summary: string;
+      changes_json: string;
+      changed_at: string;
+    }>;
+    return rows.map((r) => ({
+      id: r.id,
+      system_id: r.system_id,
+      system_name: r.system_name,
+      change_type: r.change_type,
+      actor: r.actor,
+      summary: r.summary,
+      changes: (() => {
+        try {
+          return JSON.parse(r.changes_json) as Record<string, unknown>;
+        } catch {
+          return {};
+        }
+      })(),
+      changed_at: r.changed_at,
+    }));
+  }
+
+  recordExport(input: {
+    format: string;
+    report_version: string;
+    actor: string;
+    record_count: number;
+    filter_summary?: string | null;
+    checksum_sha256: string;
+  }): {
+    id: string;
+    format: string;
+    report_version: string;
+    actor: string;
+    record_count: number;
+    filter_summary: string | null;
+    checksum_sha256: string;
+    exported_at: string;
+  } {
+    const id = randomUUID();
+    const exportedAt = utcNowIso();
+    const filterSummary = input.filter_summary ?? null;
+    this.db.sqlite
+      .prepare(
+        `INSERT INTO export_history (id, format, report_version, actor, record_count, filter_summary, checksum_sha256, exported_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        id,
+        input.format,
+        input.report_version,
+        input.actor,
+        input.record_count,
+        filterSummary,
+        input.checksum_sha256,
+        exportedAt,
+      );
+    return {
+      id,
+      format: input.format,
+      report_version: input.report_version,
+      actor: input.actor,
+      record_count: input.record_count,
+      filter_summary: filterSummary,
+      checksum_sha256: input.checksum_sha256,
+      exported_at: exportedAt,
+    };
+  }
+
+  listExportHistory(limit = 50): Array<{
+    id: string;
+    format: string;
+    report_version: string;
+    actor: string;
+    record_count: number;
+    filter_summary: string | null;
+    checksum_sha256: string;
+    exported_at: string;
+  }> {
+    return this.db.sqlite
+      .prepare(
+        `SELECT id, format, report_version, actor, record_count, filter_summary, checksum_sha256, exported_at
+         FROM export_history ORDER BY exported_at DESC LIMIT ?`,
+      )
+      .all(limit) as unknown as Array<{
+      id: string;
+      format: string;
+      report_version: string;
+      actor: string;
+      record_count: number;
+      filter_summary: string | null;
+      checksum_sha256: string;
+      exported_at: string;
+    }>;
+  }
+
+  saveQuestionnaireResponse(input: {
+    framework_id: string;
+    question_id: string;
+    question_text: string;
+    response: "yes" | "partial" | "no" | "n_a";
+    owner?: string | null;
+    evidence_note?: string | null;
+    updated_by: string;
+  }): {
+    id: string;
+    framework_id: string;
+    question_id: string;
+    question_text: string;
+    response: "yes" | "partial" | "no" | "n_a";
+    owner: string | null;
+    evidence_note: string | null;
+    updated_by: string;
+    updated_at: string;
+  } {
+    const existing = this.db.sqlite
+      .prepare("SELECT id FROM compliance_assessments WHERE framework_id = ? AND question_id = ?")
+      .get(input.framework_id, input.question_id) as { id: string } | undefined;
+    const id = existing?.id ?? randomUUID();
+    const updatedAt = utcNowIso();
+    const owner = input.owner?.trim() || null;
+    const note = input.evidence_note?.trim() || null;
+    this.db.sqlite
+      .prepare(
+        `INSERT INTO compliance_assessments (id, framework_id, question_id, question_text, response, owner, evidence_note, updated_by, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (framework_id, question_id) DO UPDATE SET
+           question_text = excluded.question_text,
+           response = excluded.response,
+           owner = excluded.owner,
+           evidence_note = excluded.evidence_note,
+           updated_by = excluded.updated_by,
+           updated_at = excluded.updated_at`,
+      )
+      .run(
+        id,
+        input.framework_id,
+        input.question_id,
+        input.question_text,
+        input.response,
+        owner,
+        note,
+        input.updated_by,
+        updatedAt,
+      );
+    return {
+      id,
+      framework_id: input.framework_id,
+      question_id: input.question_id,
+      question_text: input.question_text,
+      response: input.response,
+      owner,
+      evidence_note: note,
+      updated_by: input.updated_by,
+      updated_at: updatedAt,
+    };
+  }
+
+  listQuestionnaireResponses(frameworkId?: string): Array<{
+    id: string;
+    framework_id: string;
+    question_id: string;
+    question_text: string;
+    response: "yes" | "partial" | "no" | "n_a";
+    owner: string | null;
+    evidence_note: string | null;
+    updated_by: string;
+    updated_at: string;
+  }> {
+    if (frameworkId) {
+      return this.db.sqlite
+        .prepare(
+          `SELECT * FROM compliance_assessments WHERE framework_id = ? ORDER BY question_id ASC`,
+        )
+        .all(frameworkId) as unknown as Array<{
+        id: string;
+        framework_id: string;
+        question_id: string;
+        question_text: string;
+        response: "yes" | "partial" | "no" | "n_a";
+        owner: string | null;
+        evidence_note: string | null;
+        updated_by: string;
+        updated_at: string;
+      }>;
+    }
+    return this.db.sqlite
+      .prepare(`SELECT * FROM compliance_assessments ORDER BY framework_id ASC, question_id ASC`)
+      .all() as unknown as Array<{
+      id: string;
+      framework_id: string;
+      question_id: string;
+      question_text: string;
+      response: "yes" | "partial" | "no" | "n_a";
+      owner: string | null;
+      evidence_note: string | null;
+      updated_by: string;
+      updated_at: string;
+    }>;
   }
 }

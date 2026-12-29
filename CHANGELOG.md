@@ -4,6 +4,21 @@
 
 All notable changes to the InventoryPulse AI platform are documented in this file.
 
+## [2.4.0] — Provenance History, SOC 2 / ISO 27001, Questionnaires & Secret-Redacting Telemetry
+
+### Added
+- **Database Migration 5 (`005_history_exports_questionnaires`)**: Added `system_change_history`, `export_history`, and `compliance_assessments` tables + indexes in SQLite (`src/db/database.ts`), synchronized PostgreSQL DDL (`db/migrations/postgres/001_schema.sql`), and expanded `syncSqliteToPostgres` (`src/db/postgres.ts`) to sync all **13** domain tables transactionally.
+- **System Change & Risk History**: Automatically records timestamped metadata updates, audits, human risk overrides, and governance decisions (`GET /systems/:system_id/history`), surfaced inside the AI system detail drawer.
+- **Export Provenance History & SHA-256 Checksums**: Computes SHA-256 digests (`X-Export-SHA256` header) for JSON (`GET /audit/export`) and CSV (`GET /audit/export.csv`) downloads, skipping history writes on `?preview=1`. Exposes `GET /exports/history` and an **Export Provenance History** panel in **Audit & Exports**.
+- **SOC 2 & ISO/IEC 27001 Readiness Mapping**: Extended `buildComplianceEvaluations` (`src/enterprise.ts`) with **SOC 2 (Trust Services, v2022)** and **ISO/IEC 27001 (v2022)** alongside EU AI Act, ISO/IEC 42001, NIST AI RMF, and GDPR (6 frameworks total).
+- **Compliance Assessment Questionnaires**: Durable framework-scoped questionnaire API (`GET / POST /compliance/questionnaires`) and interactive **Assessment Questionnaire** panel in **Governance & Compliance**.
+- **Structured Secret-Redacting Logger (`src/logger.ts`)**: JSON structured logs for server startup and error handling with automatic redaction of sensitive keys (`password`, `token`, `authorization`, `cookie`, `secret`, `database_url`, `github_token`, `slack_bot_token`, `notion_token`, `admin_passcode`, `api_key`) and PostgreSQL connection-string credentials.
+- **Enterprise Governance Docs**: Added `SECURITY.md`, `docs/INTEGRATIONS.md`, and `docs/INFINITY_DYNASTY_REPORT.md` (OpenAPI spec bumped to `2.4.0`).
+
+### Preserved
+- Default open preview mode (`ENABLE_AUTH=false`) remains active; first-run admin setup remains parked in `futureroadmap.md`.
+- Existing REST API contracts, merge-by-name deduplication, dual-theme UI, and original `/docs/*.docx` / `.pdf` specs remain intact.
+
 ## [2.3.0] — Live Discovery Workbench & PostgreSQL Runtime Bridge
 
 ### Added

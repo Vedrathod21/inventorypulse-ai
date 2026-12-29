@@ -3,8 +3,8 @@ export const openApiSpec = {
   info: {
     title: "InventoryPulse AI — Enterprise Governance Platform",
     description:
-      "Continuous Shadow AI Discovery, Live GitHub Connector, Configurable Policies, Background Scheduler & Alerts, Maturity & Relationship Graph, Governance Workflows, Compliance Mapping, Vendor Risk, Incident Management, SQLite Persistence & Role-Based Access Control · Cloud Dynasty",
-    version: "2.3.0",
+      "Continuous Shadow AI Discovery, Live Connectors, Configurable Policies, Background Scheduler & Alerts, Maturity & Relationship Graph, Change & Export Provenance History, SOC 2 & ISO/IEC 27001 Readiness, Compliance Questionnaires, SQLite WAL & PostgreSQL Sync · Cloud Dynasty",
+    version: "2.4.0",
   },
   components: {
     securitySchemes: {
@@ -42,13 +42,18 @@ export const openApiSpec = {
     "/systems/{system_id}/audit": { post: { summary: "Record governance audit and clear shadow flag (admin, governor, auditor)", responses: { "200": { description: "Audited AISystem" } } } },
     "/systems/{system_id}/risk": { patch: { summary: "Set human-reviewed risk level (admin, governor)", responses: { "200": { description: "Updated AISystem" } } } },
     "/systems/{system_id}/risk-assessment": { get: { summary: "Run deterministic automated Risk Intelligence assessment", responses: { "200": { description: "RiskAssessment" } } } },
+    "/systems/{system_id}/history": { get: { summary: "List timestamped change and risk history for an AI system", responses: { "200": { description: "Array of SystemChangeEntry" } } } },
     "/search": { get: { summary: "Natural-language deterministic inventory search (?q=)", responses: { "200": { description: "Matched systems and interpreted filters" } } } },
     "/analytics": { get: { summary: "Department, vendor, and automated risk analytics", responses: { "200": { description: "Analytics snapshot" } } } },
     "/pulse": { post: { summary: "Execute multi-source discovery pulse (admin, governor)", responses: { "200": { description: "PulseReport" } } } },
     "/pulses": { get: { summary: "List discovery pulse history", responses: { "200": { description: "Array of PulseReport" } } } },
     "/discovery/ingest": { post: { summary: "Ingest custom code/SaaS/API telemetry signals (admin, governor)", responses: { "200": { description: "PulseReport" } } } },
     "/connectors": { get: { summary: "List discovery connector registry with honest live/simulated status", responses: { "200": { description: "Array of ConnectorStatus" } } } },
-    "/compliance/frameworks": { get: { summary: "Evaluate EU AI Act, ISO/IEC 42001, NIST AI RMF, and GDPR readiness", responses: { "200": { description: "Array of framework evaluations" } } } },
+    "/compliance/frameworks": { get: { summary: "Evaluate EU AI Act, ISO/IEC 42001, NIST AI RMF, GDPR, SOC 2, and ISO/IEC 27001 readiness", responses: { "200": { description: "Array of framework evaluations" } } } },
+    "/compliance/questionnaires": {
+      get: { summary: "List saved compliance assessment questionnaire responses (?framework_id=)", responses: { "200": { description: "Array of QuestionnaireResponse" } } },
+      post: { summary: "Create or update a compliance assessment questionnaire answer", responses: { "200": { description: "Saved QuestionnaireResponse" } } },
+    },
     "/governance/decisions": {
       get: { summary: "List governance approval/rejection decision history", responses: { "200": { description: "Array of GovernanceDecision" } } },
       post: { summary: "Submit governance review decision (admin, governor)", responses: { "200": { description: "GovernanceDecision" } } },
@@ -65,8 +70,9 @@ export const openApiSpec = {
     "/incidents/{id}": { patch: { summary: "Update incident status, severity, remediation plan, or timeline note (admin, governor)", responses: { "200": { description: "AIIncident" } } } },
     "/audit-log": { get: { summary: "Retrieve immutable operational audit trail (admin, governor, auditor)", responses: { "200": { description: "Array of AuditLogEntry" } } } },
     "/snapshot": { get: { summary: "Get live inventory snapshot and gaps", responses: { "200": { description: "InventorySnapshot" } } } },
-    "/audit/export": { get: { summary: "Export audit-ready JSON with enterprise summary (admin, governor, auditor)", responses: { "200": { description: "AuditExportPayload" } } } },
-    "/audit/export.csv": { get: { summary: "Export formula-safe CSV spreadsheet (admin, governor, auditor)", responses: { "200": { description: "CSV download" } } } },
+    "/audit/export": { get: { summary: "Export audit-ready JSON with enterprise summary and SHA-256 checksum header (admin, governor, auditor)", responses: { "200": { description: "AuditExportPayload" } } } },
+    "/audit/export.csv": { get: { summary: "Export formula-safe CSV spreadsheet with SHA-256 checksum header (admin, governor, auditor)", responses: { "200": { description: "CSV download" } } } },
+    "/exports/history": { get: { summary: "List recorded export provenance history and SHA-256 digests", responses: { "200": { description: "Array of ExportHistoryEntry" } } } },
     "/audit/import": { post: { summary: "Import or merge JSON register payload (admin, governor)", responses: { "200": { description: "Imported counts" } } } },
     "/connectors/github/scan": { post: { summary: "Execute live SSRF-safe GitHub REST manifest scan (requires GITHUB_TOKEN + GITHUB_REPO)", responses: { "200": { description: "Scan findings" }, "503": { description: "Connector not configured" } } } },
     "/policies": {

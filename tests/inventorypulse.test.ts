@@ -326,7 +326,9 @@ const tests: Array<[string, () => void | Promise<void>]> = [
         risk_level: RiskLevel.UNKNOWN,
       });
       const frameworks = buildComplianceEvaluations([sys], gov.listVendors(), gov.listIncidents());
-      assert.equal(frameworks.length, 4);
+      assert.equal(frameworks.length, 6);
+      assert.ok(frameworks.some((f) => f.id === "soc_2"));
+      assert.ok(frameworks.some((f) => f.id === "iso_27001"));
       const eu = frameworks.find((f) => f.id === "eu_ai_act");
       assert.ok(eu);
       assert.ok(eu.readiness_pct < 100);
@@ -402,7 +404,7 @@ const tests: Array<[string, () => void | Promise<void>]> = [
       try {
         const db1 = new InventoryDatabase(dbFile);
         const migrations = db1.listMigrations();
-        assert.equal(migrations.length, 4);
+        assert.equal(migrations.length, 5);
         const svc1 = new InventoryPulseService(new InventoryRepository(db1));
         const gov1 = new EnterpriseGovernanceStore(db1);
         const saved = svc1.register(createAISystem({ name: "Persisted Bot", owner: "Infra" }));
@@ -419,7 +421,7 @@ const tests: Array<[string, () => void | Promise<void>]> = [
 
         // Reopen DB from disk and verify durability and idempotent migrations
         const db2 = new InventoryDatabase(dbFile);
-        assert.equal(db2.listMigrations().length, 4);
+        assert.equal(db2.listMigrations().length, 5);
         const svc2 = new InventoryPulseService(new InventoryRepository(db2));
         const gov2 = new EnterpriseGovernanceStore(db2);
         assert.equal(svc2.get(saved.id)?.name, "Persisted Bot");
@@ -844,7 +846,7 @@ const tests: Array<[string, () => void | Promise<void>]> = [
 
       try {
         const h = (await (await fetch(`${base}/health`)).json()) as { migrations_applied: number; auth_enabled: boolean };
-        assert.equal(h.migrations_applied, 4);
+        assert.equal(h.migrations_applied, 5);
         assert.equal(h.auth_enabled, false);
 
         const pols = (await (await fetch(`${base}/policies`)).json()) as unknown[];
@@ -1056,6 +1058,203 @@ const tests: Array<[string, () => void | Promise<void>]> = [
         assert.equal(telRes.status, 200);
         const telJson = (await telRes.json()) as { findings: unknown[] };
         assert.equal(telJson.findings.length, 1);
+      } finally {
+        scheduler.stop();
+        server.close();
+      }
+    },
+  ],
+  [
+    "structured logger redacts sensitive keys and postgres DSN passwords",
+    async () => {
+      const { logEvent } = await import("../src/logger.js");
+      const captured: string[] = [];
+      const origLog = console.log;
+      console.log = (line: string) => captured.push(String(line));
+      try {
+        logEvent("info", "test_event", {
+          token: "secret-token-xyz",
+          nested: { password: "pw-123", database_url: "postgres://admin:hiddenpass@db:5432/app" },
+          dsn_note: "Failed connecting to postgresql://alice:MyRealPass@pg.internal:5432/invpulse",
+          safe: "ok",
+        });
+      } finally {
+        console.log = origLog;
+      }
+      assert.equal(captured.length, 1);
+      const raw = captured[0];
+      assert.ok(!raw.includes("secret-token-xyz"));
+      assert.ok(!raw.includes("pw-123"));
+      assert.ok(!raw.includes("hiddenpass"));
+      assert.ok(!raw.includes("MyRealPass"));
+      assert.ok(raw.includes("[REDACTED]"));
+      const parsed = JSON.parse(raw) as { safe: string; event: string; level: string };
+      assert.equal(parsed.safe, "ok");
+      assert.equal(parsed.event, "test_event");
+      assert.equal(parsed.level, "info");
+    },
+  ],
+  [
+    "v2.4.0 store persists system change history, export provenance, and compliance questionnaires",
+    async () => {
+      const { InventoryDatabase } = await import("../src/db/database.js");
+      const { EnterpriseGovernanceStore } = await import("../src/enterprise.js");
+      const mem = new InventoryDatabase(":memory:");
+      try {
+        const gov = new EnterpriseGovernanceStore(mem);
+        gov.recordSystemChange({
+          system_id: "sys-1",
+          system_name: "Demo Copilot",
+          change_type: "metadata_updated",
+          actor: "tester",
+          summary: "Assigned owner",
+          changes: { owner: "AI Gov" },
+        });
+        const hist = gov.listSystemHistory("sys-1");
+        assert.equal(hist.length, 1);
+        assert.equal(hist[0].change_type, "metadata_updated");
+        assert.equal((hist[0].changes as { owner: string }).owner, "AI Gov");
+
+        gov.recordExport({
+          format: "json",
+          report_version: "2.4.0",
+          actor: "auditor",
+          record_count: 3,
+          filter_summary: "full_register",
+          checksum_sha256: "abc123",
+        });
+        const exps = gov.listExportHistory();
+        assert.equal(exps.length, 1);
+        assert.equal(exps[0].checksum_sha256, "abc123");
+
+        const saved = gov.saveQuestionnaireResponse({
+          framework_id: "soc_2",
+          question_id: "CC6.1",
+          question_text: "Are AI systems access-controlled?",
+          response: "partial",
+          owner: "Security",
+          evidence_note: "IAM ticket 12",
+          updated_by: "auditor",
+        });
+        assert.equal(saved.framework_id, "soc_2");
+        assert.equal(saved.response, "partial");
+
+        const updated = gov.saveQuestionnaireResponse({
+          framework_id: "soc_2",
+          question_id: "CC6.1",
+          question_text: "Are AI systems access-controlled?",
+          response: "yes",
+          owner: "Security",
+          evidence_note: "Closed",
+          updated_by: "auditor",
+        });
+        assert.equal(updated.id, saved.id);
+        const list = gov.listQuestionnaireResponses("soc_2");
+        assert.equal(list.length, 1);
+        assert.equal(list[0].response, "yes");
+      } finally {
+        mem.close();
+      }
+    },
+  ],
+  [
+    "v2.4.0 HTTP routes record change history, SHA-256 export provenance, and questionnaires",
+    async () => {
+      process.env.NODE_ENV = "test";
+      delete process.env.ENABLE_AUTH;
+      const { app, resetService, scheduler } = await import("../server.js");
+      resetService();
+
+      const server = await new Promise<import("node:http").Server>((resolve) => {
+        const s = app.listen(0, "127.0.0.1", () => resolve(s));
+      });
+      const addr = server.address() as import("node:net").AddressInfo;
+      const base = `http://127.0.0.1:${addr.port}`;
+
+      try {
+        const createRes = await fetch(`${base}/systems`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: "History Tracked Bot", owner: "Platform" }),
+        });
+        assert.equal(createRes.status, 200);
+        const sys = (await createRes.json()) as { id: string };
+
+        assert.equal(
+          (await fetch(`${base}/systems/${sys.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ department: "Security" }),
+          })).status,
+          200,
+        );
+        assert.equal(
+          (await fetch(`${base}/systems/${sys.id}/risk?risk=high`, { method: "PATCH" })).status,
+          200,
+        );
+        assert.equal(
+          (await fetch(`${base}/systems/${sys.id}/audit`, { method: "POST" })).status,
+          200,
+        );
+        const histRes = await fetch(`${base}/systems/${sys.id}/history`);
+        assert.equal(histRes.status, 200);
+        const hist = (await histRes.json()) as Array<{ change_type: string }>;
+        assert.equal(hist.length, 3);
+        assert.ok(hist.some((h) => h.change_type === "metadata_updated"));
+        assert.ok(hist.some((h) => h.change_type === "risk_updated"));
+        assert.ok(hist.some((h) => h.change_type === "audited"));
+
+        // Preview export does NOT add provenance history entry
+        const previewRes = await fetch(`${base}/audit/export?preview=1`);
+        assert.equal(previewRes.status, 200);
+        assert.ok(previewRes.headers.get("x-export-sha256"));
+        const expBefore = (await (await fetch(`${base}/exports/history`)).json()) as unknown[];
+        assert.equal(expBefore.length, 0);
+
+        // Actual JSON & CSV downloads DO add SHA-256 provenance history entries
+        const jsonDl = await fetch(`${base}/audit/export`);
+        assert.equal(jsonDl.status, 200);
+        const jsonHash = jsonDl.headers.get("x-export-sha256");
+        assert.ok(jsonHash && jsonHash.length === 64);
+
+        const csvDl = await fetch(`${base}/audit/export.csv`);
+        assert.equal(csvDl.status, 200);
+        const csvHash = csvDl.headers.get("x-export-sha256");
+        assert.ok(csvHash && csvHash.length === 64);
+
+        const expAfter = (await (await fetch(`${base}/exports/history`)).json()) as Array<{
+          format: string;
+          checksum_sha256: string;
+        }>;
+        assert.equal(expAfter.length, 2);
+
+        // Questionnaires validation + save + list
+        const badQ = await fetch(`${base}/compliance/questionnaires`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ framework_id: "soc_2", question_id: "CC1", question_text: "Test", response: "invalid" }),
+        });
+        assert.equal(badQ.status, 422);
+
+        const okQ = await fetch(`${base}/compliance/questionnaires`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            framework_id: "iso_27001",
+            question_id: "A.5.1",
+            question_text: "Are AI policies approved by leadership?",
+            response: "yes",
+            owner: "CISO",
+          }),
+        });
+        assert.equal(okQ.status, 200);
+        const qList = (await (await fetch(`${base}/compliance/questionnaires?framework_id=iso_27001`)).json()) as unknown[];
+        assert.equal(qList.length, 1);
+
+        const fwList = (await (await fetch(`${base}/compliance/frameworks`)).json()) as Array<{ id: string }>;
+        assert.equal(fwList.length, 6);
+        assert.ok(fwList.some((f) => f.id === "soc_2"));
+        assert.ok(fwList.some((f) => f.id === "iso_27001"));
       } finally {
         scheduler.stop();
         server.close();

@@ -187,12 +187,52 @@ CREATE TABLE IF NOT EXISTS monitoring_alerts (
 
 CREATE INDEX IF NOT EXISTS idx_alerts_status ON monitoring_alerts (status);
 
+CREATE TABLE IF NOT EXISTS system_change_history (
+  id TEXT PRIMARY KEY,
+  system_id TEXT NOT NULL,
+  system_name TEXT NOT NULL,
+  change_type TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  changes_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+  changed_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_change_history_system ON system_change_history (system_id, changed_at DESC);
+
+CREATE TABLE IF NOT EXISTS export_history (
+  id TEXT PRIMARY KEY,
+  format TEXT NOT NULL,
+  report_version TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  record_count INTEGER NOT NULL DEFAULT 0,
+  filter_summary TEXT,
+  checksum_sha256 TEXT NOT NULL,
+  exported_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_export_history_time ON export_history (exported_at DESC);
+
+CREATE TABLE IF NOT EXISTS compliance_assessments (
+  id TEXT PRIMARY KEY,
+  framework_id TEXT NOT NULL,
+  question_id TEXT NOT NULL,
+  question_text TEXT NOT NULL,
+  response TEXT NOT NULL CHECK (response IN ('yes', 'partial', 'no', 'n_a')),
+  owner TEXT,
+  evidence_note TEXT,
+  updated_by TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL,
+  UNIQUE (framework_id, question_id)
+);
+
 INSERT INTO schema_migrations (version, name)
 VALUES
   (1, '001_initial_inventory'),
   (2, '002_governance_vendors_incidents_audit'),
   (3, '003_auth_rbac_users_sessions'),
-  (4, '004_policies_scheduler_alerts')
+  (4, '004_policies_scheduler_alerts'),
+  (5, '005_history_exports_questionnaires')
 ON CONFLICT (version) DO NOTHING;
 
 COMMIT;

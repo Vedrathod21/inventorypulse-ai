@@ -411,6 +411,57 @@ export async function syncSqliteToPostgres(sqliteDb: InventoryDatabase): Promise
         }
         tableCounts.monitoring_alerts = alerts.length;
 
+        // 11. system_change_history
+        const historyRows = sqliteDb.sqlite.prepare("SELECT * FROM system_change_history").all() as Array<Record<string, unknown>>;
+        for (const r of historyRows) {
+          await client.query(
+            `INSERT INTO system_change_history (id, system_id, system_name, change_type, actor, summary, changes_json, changed_at)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+             ON CONFLICT (id) DO NOTHING`,
+            [
+              r.id, r.system_id, r.system_name, r.change_type, r.actor, r.summary,
+              JSON.stringify(parseJsonSafe(r.changes_json, {})), r.changed_at,
+            ],
+          );
+        }
+        tableCounts.system_change_history = historyRows.length;
+
+        // 12. export_history
+        const exportsRows = sqliteDb.sqlite.prepare("SELECT * FROM export_history").all() as Array<Record<string, unknown>>;
+        for (const r of exportsRows) {
+          await client.query(
+            `INSERT INTO export_history (id, format, report_version, actor, record_count, filter_summary, checksum_sha256, exported_at)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+             ON CONFLICT (id) DO NOTHING`,
+            [
+              r.id, r.format, r.report_version, r.actor, Number(r.record_count ?? 0),
+              r.filter_summary ?? null, r.checksum_sha256, r.exported_at,
+            ],
+          );
+        }
+        tableCounts.export_history = exportsRows.length;
+
+        // 13. compliance_assessments
+        const qRows = sqliteDb.sqlite.prepare("SELECT * FROM compliance_assessments").all() as Array<Record<string, unknown>>;
+        for (const r of qRows) {
+          await client.query(
+            `INSERT INTO compliance_assessments (id, framework_id, question_id, question_text, response, owner, evidence_note, updated_by, updated_at)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+             ON CONFLICT (framework_id, question_id) DO UPDATE SET
+               question_text = EXCLUDED.question_text,
+               response = EXCLUDED.response,
+               owner = EXCLUDED.owner,
+               evidence_note = EXCLUDED.evidence_note,
+               updated_by = EXCLUDED.updated_by,
+               updated_at = EXCLUDED.updated_at`,
+            [
+              r.id, r.framework_id, r.question_id, r.question_text, r.response,
+              r.owner ?? null, r.evidence_note ?? null, r.updated_by, r.updated_at,
+            ],
+          );
+        }
+        tableCounts.compliance_assessments = qRows.length;
+
         await client.query("COMMIT");
       } catch (txErr) {
         await client.query("ROLLBACK");

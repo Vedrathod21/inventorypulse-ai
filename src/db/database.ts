@@ -212,6 +212,50 @@ const MIGRATIONS: MigrationDef[] = [
       CREATE INDEX IF NOT EXISTS idx_alerts_status ON monitoring_alerts (status);
     `,
   },
+  {
+    version: 5,
+    name: "005_history_exports_questionnaires",
+    sql: `
+      CREATE TABLE IF NOT EXISTS system_change_history (
+        id TEXT PRIMARY KEY,
+        system_id TEXT NOT NULL,
+        system_name TEXT NOT NULL,
+        change_type TEXT NOT NULL,
+        actor TEXT NOT NULL,
+        summary TEXT NOT NULL,
+        changes_json TEXT NOT NULL DEFAULT '{}',
+        changed_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_change_history_system ON system_change_history (system_id, changed_at DESC);
+
+      CREATE TABLE IF NOT EXISTS export_history (
+        id TEXT PRIMARY KEY,
+        format TEXT NOT NULL,
+        report_version TEXT NOT NULL,
+        actor TEXT NOT NULL,
+        record_count INTEGER NOT NULL DEFAULT 0,
+        filter_summary TEXT,
+        checksum_sha256 TEXT NOT NULL,
+        exported_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_export_history_time ON export_history (exported_at DESC);
+
+      CREATE TABLE IF NOT EXISTS compliance_assessments (
+        id TEXT PRIMARY KEY,
+        framework_id TEXT NOT NULL,
+        question_id TEXT NOT NULL,
+        question_text TEXT NOT NULL,
+        response TEXT NOT NULL CHECK (response IN ('yes', 'partial', 'no', 'n_a')),
+        owner TEXT,
+        evidence_note TEXT,
+        updated_by TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE (framework_id, question_id)
+      );
+    `,
+  },
 ];
 
 export class InventoryDatabase {

@@ -40,6 +40,9 @@
     selectedIds: new Set(),
     activeSystemId: null,
     activeAssessment: null,
+    activeSystemHistory: [],
+    exportHistory: [],
+    questionnaires: [],
     editingVendorId: null,
   };
 
@@ -336,6 +339,8 @@
         maturity,
         graph,
         dbStatus,
+        exportHistory,
+        questionnaires,
       ] = await Promise.all([
         api("/snapshot"),
         api("/analytics"),
@@ -355,6 +360,8 @@
         api("/intelligence/maturity"),
         api("/intelligence/graph"),
         api("/db/status"),
+        canAudit ? api("/exports/history?limit=40") : Promise.resolve([]),
+        api("/compliance/questionnaires"),
       ]);
 
       state.snapshot = snap;
@@ -376,6 +383,8 @@
       state.maturity = maturity;
       state.graph = graph;
       state.dbStatus = dbStatus;
+      state.exportHistory = exportHistory || [];
+      state.questionnaires = questionnaires || [];
 
       const validIds = new Set(state.systems.map((s) => s.id));
       for (const id of Array.from(state.selectedIds)) {
@@ -907,6 +916,40 @@
       }
     }
 
+    const qSub = document.getElementById("q-panel-sub");
+    if (qSub && active) {
+      qSub.textContent = `Document evidence-backed responses for ${active.name} (v${active.version}). Stored durably in SQLite/PostgreSQL.`;
+    }
+    const qBody = document.getElementById("questionnaire-body");
+    if (qBody) {
+      qBody.replaceChildren();
+      const rows = (state.questionnaires || []).filter((q) => !active || q.framework_id === active.id);
+      if (!rows.length) {
+        qBody.appendChild(
+          el("tr", {}, [
+            el("td", { colspan: "5", className: "muted", text: "No assessment questionnaire responses saved for this framework yet." }),
+          ]),
+        );
+      } else {
+        const respLabel = { yes: "Yes", partial: "Partial", no: "No", n_a: "N/A" };
+        const respClass = { yes: "state-ok", partial: "state-warn", no: "state-danger", n_a: "state-muted" };
+        for (const q of rows) {
+          qBody.appendChild(
+            el("tr", {}, [
+              el("td", { className: "mono", text: q.question_id }),
+              el("td", {}, [
+                el("div", { text: q.question_text }),
+                q.evidence_note ? el("div", { className: "muted", style: "font-size: 11.5px;", text: `Evidence: ${q.evidence_note}` }) : null,
+              ]),
+              el("td", {}, [el("span", { className: `state-text ${respClass[q.response] || "state-muted"}`, text: respLabel[q.response] || q.response })]),
+              el("td", { text: q.owner || "Unassigned" }),
+              el("td", { className: "mono", style: "font-size: 11.5px;", text: formatShortDate(q.updated_at) }),
+            ]),
+          );
+        }
+      }
+    }
+
     const decRoot = document.getElementById("decisions-list");
     decRoot.replaceChildren();
     if (!state.decisions.length) {
@@ -1054,12 +1097,37 @@
         : `Active: SQLite WAL (${state.dbStatus.sqlite_migrations_applied} migrations) · PostgreSQL DATABASE_URL not set`;
       dbDetail.textContent = state.dbStatus.setup_hint;
     }
+    const expBody = document.getElementById("export-history-body");
+    if (expBody) {
+      expBody.replaceChildren();
+      if (!state.exportHistory?.length) {
+        expBody.appendChild(
+          el("tr", {}, [
+            el("td", { colspan: "6", className: "muted", text: "No exports recorded yet. Download JSON or CSV above to record a SHA-256 provenance entry." }),
+          ]),
+        );
+      } else {
+        for (const item of state.exportHistory) {
+          expBody.appendChild(
+            el("tr", {}, [
+              el("td", { className: "mono", text: String(item.format || "").toUpperCase() }),
+              el("td", { className: "mono", text: `v${item.report_version || "—"}` }),
+              el("td", { text: item.actor || "system" }),
+              el("td", { className: "mono", text: String(item.record_count ?? 0) }),
+              el("td", { className: "mono", style: "font-size: 11.5px;", title: item.checksum_sha256 || "", text: item.checksum_sha256 ? `${item.checksum_sha256.slice(0, 16)}…` : "—" }),
+              el("td", { className: "mono", style: "font-size: 11.5px;", text: formatDateTime(item.exported_at) }),
+            ]),
+          );
+        }
+      }
+    }
+
     if (state.authEnabled && !hasRole("admin", "governor", "auditor")) {
       document.getElementById("audit-json-preview").textContent = "Audit exports require Auditor, Governor, or Admin role.";
       return;
     }
     try {
-      const data = await api("/audit/export");
+      const data = await api("/audit/export?preview=1");
       document.getElementById("audit-json-preview").textContent = JSON.stringify(data, null, 2);
     } catch {
       document.getElementById("audit-json-preview").textContent = "Unable to load preview.";
@@ -1590,6 +1658,29 @@
     } catch {
       document.getElementById("intel-score").textContent = "—";
     }
+
+    const histList = document.getElementById("d-history");
+    if (histList) {
+      histList.replaceChildren();
+      histList.appendChild(el("li", { text: "Loading change history…" }));
+      try {
+        const hist = await api(`/systems/${encodeURIComponent(sys.id)}/history?limit=30`);
+        state.activeSystemHistory = hist || [];
+        histList.replaceChildren();
+        if (!hist.length) {
+          histList.appendChild(el("li", { text: "No metadata, risk, or governance changes recorded yet." }));
+        } else {
+          for (const h of hist) {
+            histList.appendChild(
+              el("li", { text: `${formatDateTime(h.changed_at)} · [${h.change_type}] ${h.summary} (${h.actor})` }),
+            );
+          }
+        }
+      } catch {
+        histList.replaceChildren();
+        histList.appendChild(el("li", { text: "Unable to load change history." }));
+      }
+    }
   }
 
   function openCreateDrawer() {
@@ -1891,6 +1982,7 @@
       a.download = `inventorypulse-ai-register-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
+      await refreshAll();
       showToast("Downloaded formula-safe CSV");
     } catch (err) {
       showToast(err.message, true);
@@ -1899,6 +1991,39 @@
   document.getElementById("btn-reg-csv").addEventListener("click", triggerCsv);
   document.getElementById("btn-dl-csv").addEventListener("click", triggerCsv);
   document.getElementById("btn-refresh-preview").addEventListener("click", renderAudit);
+  const refreshExpBtn = document.getElementById("btn-refresh-export-history");
+  if (refreshExpBtn) {
+    refreshExpBtn.addEventListener("click", async () => {
+      try {
+        state.exportHistory = await api("/exports/history?limit=40");
+        renderAudit();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  }
+  const qForm = document.getElementById("questionnaire-form");
+  if (qForm) {
+    qForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const payload = {
+          framework_id: state.activeFrameworkId || "eu_ai_act",
+          question_id: document.getElementById("q-id").value.trim(),
+          question_text: document.getElementById("q-text").value.trim(),
+          response: document.getElementById("q-response").value,
+          owner: document.getElementById("q-owner").value.trim() || null,
+          evidence_note: document.getElementById("q-evidence").value.trim() || null,
+        };
+        await api("/compliance/questionnaires", { method: "POST", body: JSON.stringify(payload) });
+        qForm.reset();
+        await refreshAll();
+        showToast(`Saved response for ${payload.question_id}`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  }
   document.getElementById("btn-print-report").addEventListener("click", () => window.print());
 
   document.getElementById("btn-dl-json").addEventListener("click", async () => {
@@ -1911,6 +2036,7 @@
       a.download = `inventorypulse-audit-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
+      await refreshAll();
       showToast("Downloaded audit-ready JSON export");
     } catch (err) {
       showToast(err.message, true);
