@@ -1,138 +1,99 @@
 export const openApiSpec = {
   openapi: "3.0.3",
   info: {
-    title: "InventoryPulse AI",
-    description: "Continuous Shadow AI Discovery + Audit-Ready AI System Register · Cloud Dynasty",
-    version: "1.0.0",
+    title: "InventoryPulse AI — Enterprise Governance Platform",
+    description:
+      "Continuous Shadow AI Discovery, Live GitHub Connector, Configurable Policies, Background Scheduler & Alerts, Maturity & Relationship Graph, Governance Workflows, Compliance Mapping, Vendor Risk, Incident Management, SQLite Persistence & Role-Based Access Control · Cloud Dynasty",
+    version: "2.3.0",
   },
+  components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: "http",
+        scheme: "bearer",
+      },
+    },
+  },
+  security: [{ bearerAuth: [] }],
   paths: {
-    "/health": {
-      get: {
-        summary: "Health check",
-        responses: { "200": { description: "Service health status" } },
-      },
+    "/health": { get: { security: [], summary: "Service health, storage engine, and migration count", responses: { "200": { description: "OK" } } } },
+    "/auth/status": { get: { security: [], summary: "Authentication mode and active session status", responses: { "200": { description: "Auth status" } } } },
+    "/auth/setup": { post: { security: [], summary: "One-time first-run administrator setup (locks after claim or env override)", responses: { "201": { description: "Admin created + token" }, "409": { description: "Already claimed" } } } },
+    "/auth/login": { post: { security: [], summary: "Sign in with email/password or ADMIN_PASSCODE", responses: { "200": { description: "Bearer token + principal" }, "401": { description: "Invalid credentials" } } } },
+    "/auth/logout": { post: { summary: "Revoke active session token", responses: { "200": { description: "Logged out" } } } },
+    "/auth/me": { get: { summary: "Current authenticated principal", responses: { "200": { description: "Principal" } } } },
+    "/auth/users": {
+      get: { summary: "List workspace users (admin)", responses: { "200": { description: "Array of PublicUser" } } },
+      post: { summary: "Create workspace user with RBAC role (admin)", responses: { "201": { description: "PublicUser" } } },
     },
+    "/auth/users/{id}/role": { patch: { summary: "Update user role (admin)", responses: { "200": { description: "PublicUser" } } } },
+    "/auth/users/{id}": { delete: { summary: "Delete user and revoke sessions (admin)", responses: { "200": { description: "Deleted" } } } },
+    "/db/migrations": { get: { summary: "List applied database schema migrations (admin)", responses: { "200": { description: "Migration status" } } } },
     "/systems": {
-      get: {
-        summary: "List AI systems",
-        parameters: [
-          { name: "shadow_only", in: "query", schema: { type: "boolean", default: false } },
-          {
-            name: "status",
-            in: "query",
-            schema: {
-              type: "string",
-              enum: [
-                "discovered",
-                "registered",
-                "under_review",
-                "approved",
-                "restricted",
-                "retired",
-                "shadow",
-              ],
-            },
-          },
-        ],
-        responses: { "200": { description: "Array of AISystem records" } },
-      },
-      post: {
-        summary: "Register an AI system",
-        requestBody: {
-          required: true,
-          content: {
-            "application/json": {
-              schema: {
-                type: "object",
-                required: ["name"],
-                properties: {
-                  name: { type: "string" },
-                  description: { type: "string", nullable: true },
-                  owner: { type: "string", nullable: true },
-                  department: { type: "string", nullable: true },
-                  vendor: { type: "string", nullable: true },
-                  purpose: { type: "string", nullable: true },
-                  risk_level: {
-                    type: "string",
-                    enum: ["minimal", "limited", "high", "unacceptable", "unknown"],
-                    default: "unknown",
-                  },
-                  is_shadow: { type: "boolean", default: false },
-                  is_embedded: { type: "boolean", default: false },
-                  models_used: { type: "array", items: { type: "string" } },
-                  tags: { type: "array", items: { type: "string" } },
-                },
-              },
-            },
-          },
-        },
-        responses: { "200": { description: "Registered or merged AISystem" } },
-      },
+      get: { summary: "List AI systems (optional shadow_only, status)", responses: { "200": { description: "Array of AISystem" } } },
+      post: { summary: "Register or merge an AI system (admin, governor)", responses: { "200": { description: "Saved AISystem" } } },
     },
+    "/systems/bulk": { post: { summary: "Bulk remediate selected systems (admin, governor)", responses: { "200": { description: "Updated count" } } } },
     "/systems/{system_id}": {
-      get: {
-        summary: "Get AI system by ID",
-        parameters: [{ name: "system_id", in: "path", required: true, schema: { type: "string" } }],
-        responses: {
-          "200": { description: "AISystem record" },
-          "404": { description: "System not found" },
-        },
-      },
+      get: { summary: "Get AI system by ID", responses: { "200": { description: "AISystem" }, "404": { description: "Not found" } } },
+      patch: { summary: "Update canonical metadata for an AI system (admin, governor)", responses: { "200": { description: "Updated AISystem" } } },
+      delete: { summary: "Remove an AI system (admin)", responses: { "200": { description: "Deleted" } } },
     },
-    "/systems/{system_id}/audit": {
-      post: {
-        summary: "Mark AI system as audited",
-        parameters: [{ name: "system_id", in: "path", required: true, schema: { type: "string" } }],
-        responses: {
-          "200": { description: "Updated AISystem record" },
-          "404": { description: "System not found" },
-        },
-      },
+    "/systems/{system_id}/audit": { post: { summary: "Record governance audit and clear shadow flag (admin, governor, auditor)", responses: { "200": { description: "Audited AISystem" } } } },
+    "/systems/{system_id}/risk": { patch: { summary: "Set human-reviewed risk level (admin, governor)", responses: { "200": { description: "Updated AISystem" } } } },
+    "/systems/{system_id}/risk-assessment": { get: { summary: "Run deterministic automated Risk Intelligence assessment", responses: { "200": { description: "RiskAssessment" } } } },
+    "/search": { get: { summary: "Natural-language deterministic inventory search (?q=)", responses: { "200": { description: "Matched systems and interpreted filters" } } } },
+    "/analytics": { get: { summary: "Department, vendor, and automated risk analytics", responses: { "200": { description: "Analytics snapshot" } } } },
+    "/pulse": { post: { summary: "Execute multi-source discovery pulse (admin, governor)", responses: { "200": { description: "PulseReport" } } } },
+    "/pulses": { get: { summary: "List discovery pulse history", responses: { "200": { description: "Array of PulseReport" } } } },
+    "/discovery/ingest": { post: { summary: "Ingest custom code/SaaS/API telemetry signals (admin, governor)", responses: { "200": { description: "PulseReport" } } } },
+    "/connectors": { get: { summary: "List discovery connector registry with honest live/simulated status", responses: { "200": { description: "Array of ConnectorStatus" } } } },
+    "/compliance/frameworks": { get: { summary: "Evaluate EU AI Act, ISO/IEC 42001, NIST AI RMF, and GDPR readiness", responses: { "200": { description: "Array of framework evaluations" } } } },
+    "/governance/decisions": {
+      get: { summary: "List governance approval/rejection decision history", responses: { "200": { description: "Array of GovernanceDecision" } } },
+      post: { summary: "Submit governance review decision (admin, governor)", responses: { "200": { description: "GovernanceDecision" } } },
     },
-    "/systems/{system_id}/risk": {
-      patch: {
-        summary: "Update AI system risk classification",
-        parameters: [
-          { name: "system_id", in: "path", required: true, schema: { type: "string" } },
-          {
-            name: "risk",
-            in: "query",
-            required: true,
-            schema: {
-              type: "string",
-              enum: ["minimal", "limited", "high", "unacceptable", "unknown"],
-            },
-          },
-          { name: "category", in: "query", schema: { type: "string" } },
-        ],
-        responses: {
-          "200": { description: "Updated AISystem record" },
-          "404": { description: "System not found" },
-        },
-      },
+    "/vendors": {
+      get: { summary: "List third-party AI vendor risk profiles", responses: { "200": { description: "Array of VendorProfile" } } },
+      post: { summary: "Create or update a vendor risk profile (admin, governor)", responses: { "200": { description: "VendorProfile" } } },
     },
-    "/pulse": {
-      post: {
-        summary: "Run continuous Shadow AI discovery pulse",
-        parameters: [
-          { name: "include_code", in: "query", schema: { type: "boolean", default: true } },
-          { name: "include_saas", in: "query", schema: { type: "boolean", default: true } },
-          { name: "include_api", in: "query", schema: { type: "boolean", default: true } },
-        ],
-        responses: { "200": { description: "PulseReport result" } },
-      },
+    "/vendors/{id}": { delete: { summary: "Delete vendor profile (admin)", responses: { "200": { description: "Deleted" } } } },
+    "/incidents": {
+      get: { summary: "List AI security & governance incidents", responses: { "200": { description: "Array of AIIncident" } } },
+      post: { summary: "Register a new AI incident (admin, governor)", responses: { "200": { description: "AIIncident" } } },
     },
-    "/snapshot": {
-      get: {
-        summary: "Get inventory snapshot",
-        responses: { "200": { description: "InventorySnapshot summary" } },
-      },
+    "/incidents/{id}": { patch: { summary: "Update incident status, severity, remediation plan, or timeline note (admin, governor)", responses: { "200": { description: "AIIncident" } } } },
+    "/audit-log": { get: { summary: "Retrieve immutable operational audit trail (admin, governor, auditor)", responses: { "200": { description: "Array of AuditLogEntry" } } } },
+    "/snapshot": { get: { summary: "Get live inventory snapshot and gaps", responses: { "200": { description: "InventorySnapshot" } } } },
+    "/audit/export": { get: { summary: "Export audit-ready JSON with enterprise summary (admin, governor, auditor)", responses: { "200": { description: "AuditExportPayload" } } } },
+    "/audit/export.csv": { get: { summary: "Export formula-safe CSV spreadsheet (admin, governor, auditor)", responses: { "200": { description: "CSV download" } } } },
+    "/audit/import": { post: { summary: "Import or merge JSON register payload (admin, governor)", responses: { "200": { description: "Imported counts" } } } },
+    "/connectors/github/scan": { post: { summary: "Execute live SSRF-safe GitHub REST manifest scan (requires GITHUB_TOKEN + GITHUB_REPO)", responses: { "200": { description: "Scan findings" }, "503": { description: "Connector not configured" } } } },
+    "/policies": {
+      get: { summary: "List configurable governance policies", responses: { "200": { description: "Array of GovernancePolicy" } } },
+      post: { summary: "Create governance policy", responses: { "201": { description: "Created policy" } } },
     },
-    "/audit/export": {
-      get: {
-        summary: "Export audit-ready JSON",
-        responses: { "200": { description: "Audit export payload" } },
-      },
+    "/policies/{id}": {
+      patch: { summary: "Update policy enabled state, severity, or threshold", responses: { "200": { description: "Updated policy" } } },
+      delete: { summary: "Delete governance policy", responses: { "200": { description: "Deleted" } } },
     },
+    "/policies/violations": { get: { summary: "Evaluate active policy violations against live inventory", responses: { "200": { description: "Array of PolicyViolation" } } } },
+    "/scheduler": {
+      get: { summary: "Get background discovery scan schedule", responses: { "200": { description: "ScanSchedule" } } },
+      post: { summary: "Update background scan schedule", responses: { "200": { description: "Updated ScanSchedule" } } },
+    },
+    "/scheduler/run-now": { post: { summary: "Trigger scheduled discovery pulse and alert sync immediately", responses: { "200": { description: "Pulse and alert count" } } } },
+    "/alerts": { get: { summary: "Sync and list active monitoring alerts", responses: { "200": { description: "Array of MonitoringAlert" } } } },
+    "/alerts/{id}/acknowledge": { post: { summary: "Acknowledge monitoring alert", responses: { "200": { description: "Updated MonitoringAlert" } } } },
+    "/intelligence/maturity": { get: { summary: "Compute weighted 5-dimension Governance Maturity Score", responses: { "200": { description: "GovernanceMaturityReport" } } } },
+    "/intelligence/graph": { get: { summary: "Build cross-system relationship graph (systems, vendors, models, departments, incidents)", responses: { "200": { description: "RelationshipGraph" } } } },
+    "/intelligence/ask": { post: { summary: "Deterministic live-DB Governance Insights query", responses: { "200": { description: "GovernanceInsightAnswer" } } } },
+    "/db/status": { get: { summary: "Active SQLite engine and PostgreSQL DATABASE_URL readiness status", responses: { "200": { description: "PostgresStatus" } } } },
+    "/db/postgres/verify": { post: { summary: "Verify live PostgreSQL connection and optionally apply schema migration", responses: { "200": { description: "Verified" }, "503": { description: "DATABASE_URL not configured" } } } },
+    "/db/postgres/sync": { post: { summary: "Transactional zero-loss sync from SQLite WAL to PostgreSQL", responses: { "200": { description: "Synced row counts" }, "503": { description: "DATABASE_URL not configured" } } } },
+    "/connectors/code/scan-local": { post: { summary: "Live workspace filesystem scan for 16 AI SDK signatures with line-level evidence", responses: { "200": { description: "LocalCodeScanResult" } } } },
+    "/connectors/saas/import": { post: { summary: "Analyze real CSV/JSON SSO or procurement vendor export against 17 embedded-AI SaaS products", responses: { "200": { description: "SaasImportResult" } } } },
+    "/connectors/saas/probe-live": { post: { summary: "Check configured SLACK_BOT_TOKEN and NOTION_TOKEN API connections", responses: { "200": { description: "Provider statuses" } } } },
+    "/connectors/telemetry/scan": { post: { summary: "Parse real API gateway/proxy logs for 15 AI provider endpoints and model hints", responses: { "200": { description: "TelemetryScanResult" } } } },
   },
 };

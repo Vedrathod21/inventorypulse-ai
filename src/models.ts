@@ -126,6 +126,12 @@ export function isSystemStatus(value: unknown): value is SystemStatus {
   return typeof value === "string" && Object.values(SystemStatus).includes(value as SystemStatus);
 }
 
+export function isDiscoverySource(value: unknown): value is DiscoverySource {
+  return (
+    typeof value === "string" && Object.values(DiscoverySource).includes(value as DiscoverySource)
+  );
+}
+
 export function createAISystem(input: AISystemInput): AISystem {
   if (typeof input.name !== "string" || !input.name.trim()) {
     throw new Error("name cannot be empty");

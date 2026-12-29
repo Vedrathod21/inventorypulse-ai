@@ -12,8 +12,10 @@
     "test": "tsx tests/inventorypulse.test.ts"
   },
   "dependencies": {
+    "@types/pg": "^8.23.1",
     "cors": "^2.8.5",
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",

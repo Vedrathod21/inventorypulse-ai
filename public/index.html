@@ -13,708 +13,1442 @@
       property="og:description"
       content="Continuous Shadow AI discovery and audit-ready AI system register by Cloud Dynasty."
     />
-    <style>
-      :root {
-        --bg: #0b0d12;
-        --surface: #12161f;
-        --surface-2: #171c28;
-        --border: #252c3b;
-        --text: #eef1f7;
-        --muted: #98a2b3;
-        --accent: #d4af37;
-        --accent-soft: rgba(212, 175, 55, 0.14);
-        --danger: #f06d6d;
-        --danger-soft: rgba(240, 109, 109, 0.14);
-        --ok: #4cc38a;
-        --ok-soft: rgba(76, 195, 138, 0.14);
-        --warn: #e5a93c;
-        --warn-soft: rgba(229, 169, 60, 0.14);
-        --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--text);
-        font-family: var(--font);
-        line-height: 1.5;
-      }
-
-      .wrap {
-        max-width: 1180px;
-        margin: 0 auto;
-        padding: 28px 24px 56px;
-      }
-
-      header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        padding-bottom: 22px;
-        border-bottom: 1px solid var(--border);
-        margin-bottom: 24px;
-      }
-
-      .brand-title {
-        margin: 0;
-        font-size: 24px;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-      }
-
-      .brand-sub {
-        margin: 4px 0 0;
-        font-size: 13px;
-        color: var(--muted);
-      }
-
-      .brand-sub span {
-        color: var(--accent);
-      }
-
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-      }
-
-      button,
-      .btn-link {
-        font-family: inherit;
-        font-size: 13px;
-        font-weight: 500;
-        padding: 9px 14px;
-        border-radius: 6px;
-        border: 1px solid var(--border);
-        background: var(--surface);
-        color: var(--text);
-        cursor: pointer;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-
-      button:hover,
-      .btn-link:hover {
-        border-color: var(--accent);
-      }
-
-      button.primary {
-        background: var(--accent);
-        color: #111318;
-        border-color: var(--accent);
-      }
-
-      button.small {
-        padding: 5px 9px;
-        font-size: 12px;
-      }
-
-      .metrics {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 14px;
-        margin-bottom: 24px;
-      }
-
-      .card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 16px 18px;
-      }
-
-      .metric-label {
-        font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--muted);
-        margin-bottom: 6px;
-      }
-
-      .metric-value {
-        font-size: 28px;
-        font-weight: 600;
-      }
-
-      .grid-two {
-        display: grid;
-        grid-template-columns: 1fr 340px;
-        gap: 20px;
-        align-items: start;
-      }
-
-      @media (max-width: 920px) {
-        .grid-two {
-          grid-template-columns: 1fr;
-        }
-      }
-
-      .toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 14px;
-      }
-
-      .filters {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        align-items: center;
-      }
-
-      input,
-      select {
-        font-family: inherit;
-        font-size: 13px;
-        padding: 8px 10px;
-        border-radius: 6px;
-        border: 1px solid var(--border);
-        background: var(--bg);
-        color: var(--text);
-      }
-
-      label {
-        font-size: 12px;
-        color: var(--muted);
-        display: block;
-        margin-bottom: 4px;
-      }
-
-      .field {
-        margin-bottom: 12px;
-      }
-
-      .field input,
-      .field select {
-        width: 100%;
-      }
-
-      .checkbox-row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 13px;
-        color: var(--text);
-        margin-bottom: 10px;
-      }
-
-      .checkbox-row input {
-        width: auto;
-      }
-
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 13px;
-      }
-
-      th,
-      td {
-        text-align: left;
-        padding: 11px 10px;
-        border-bottom: 1px solid var(--border);
-        vertical-align: top;
-      }
-
-      th {
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--muted);
-        font-weight: 500;
-      }
-
-      .table-scroll {
-        overflow-x: auto;
-      }
-
-      .badge {
-        display: inline-block;
-        padding: 2px 7px;
-        border-radius: 4px;
-        font-size: 11px;
-        font-weight: 500;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-      }
-
-      .badge-shadow {
-        background: var(--danger-soft);
-        color: var(--danger);
-      }
-
-      .badge-ok {
-        background: var(--ok-soft);
-        color: var(--ok);
-      }
-
-      .badge-warn {
-        background: var(--warn-soft);
-        color: var(--warn);
-      }
-
-      .badge-gold {
-        background: var(--accent-soft);
-        color: var(--accent);
-      }
-
-      .sys-name {
-        font-weight: 600;
-        color: var(--text);
-      }
-
-      .sys-meta {
-        font-size: 12px;
-        color: var(--muted);
-        margin-top: 2px;
-      }
-
-      .gaps-list {
-        margin: 8px 0 0;
-        padding-left: 18px;
-        font-size: 13px;
-        color: var(--muted);
-      }
-
-      .gaps-list li {
-        margin-bottom: 4px;
-      }
-
-      pre {
-        background: var(--bg);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 12px;
-        font-family: var(--mono);
-        font-size: 12px;
-        overflow-x: auto;
-        max-height: 280px;
-        margin: 12px 0 0;
-        color: #d0d7e2;
-      }
-
-      .section-title {
-        margin: 0 0 10px;
-        font-size: 14px;
-        font-weight: 600;
-        letter-spacing: 0.03em;
-      }
-
-      .status-line {
-        font-size: 12px;
-        color: var(--muted);
-        margin-top: 8px;
-      }
-
-      .row-actions {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        min-width: 132px;
-      }
-
-      .risk-row {
-        display: flex;
-        gap: 6px;
-      }
-
-      .risk-row select {
-        padding: 4px 6px;
-        font-size: 12px;
-        flex: 1;
-      }
-
-      .empty {
-        padding: 24px;
-        text-align: center;
-        color: var(--muted);
-        font-size: 13px;
-      }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <div class="wrap">
-      <header>
-        <div>
-          <h1 class="brand-title">InventoryPulse AI</h1>
-          <p class="brand-sub">
-            <span>Cloud Dynasty</span> · Continuous Shadow AI Discovery + Audit-Ready AI System
-            Register · Beyond Boundaries. Beyond Time.
-          </p>
+    <section id="auth-screen" class="auth-screen view-hidden" aria-label="Workspace authentication">
+      <div class="auth-card">
+        <div class="auth-brand">
+          <svg width="22" height="22" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="16" height="16" rx="3" stroke-width="1.75" />
+            <circle cx="10" cy="10" r="3" />
+            <path d="M10 4.5V6.5M10 13.5V15.5M4.5 10H6.5M13.5 10H15.5" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+          <span>InventoryPulse AI</span>
         </div>
-        <div class="actions">
-          <button id="btn-pulse" class="primary" type="button">Run Discovery Pulse</button>
-          <button id="btn-export" type="button">Export Audit JSON</button>
-          <a class="btn-link" href="/docs">API Docs</a>
-          <a class="btn-link" href="/openapi.json">OpenAPI JSON</a>
-        </div>
-      </header>
 
-      <section class="metrics" aria-label="Inventory summary">
-        <div class="card">
-          <div class="metric-label">Total Systems</div>
-          <div id="m-total" class="metric-value">—</div>
-        </div>
-        <div class="card">
-          <div class="metric-label">Shadow AI</div>
-          <div id="m-shadow" class="metric-value">—</div>
-        </div>
-        <div class="card">
-          <div class="metric-label">Embedded AI</div>
-          <div id="m-embedded" class="metric-value">—</div>
-        </div>
-        <div class="card">
-          <div class="metric-label">Audit Ready</div>
-          <div id="m-audit" class="metric-value">—</div>
-        </div>
-      </section>
+        <div id="auth-error" class="auth-error view-hidden" role="alert"></div>
 
-      <div class="grid-two">
-        <div style="display: flex; flex-direction: column; gap: 20px">
-          <section class="card">
-            <div class="toolbar">
-              <h2 class="section-title" style="margin: 0">AI System Register</h2>
-              <div class="filters">
-                <label class="checkbox-row" style="margin: 0">
-                  <input id="filter-shadow" type="checkbox" />
-                  Shadow only
-                </label>
-                <select id="filter-status" aria-label="Filter by status">
-                  <option value="">All statuses</option>
-                  <option value="shadow">shadow</option>
-                  <option value="discovered">discovered</option>
-                  <option value="registered">registered</option>
-                  <option value="under_review">under_review</option>
-                  <option value="approved">approved</option>
-                  <option value="restricted">restricted</option>
-                  <option value="retired">retired</option>
-                </select>
-                <button id="btn-refresh" class="small" type="button">Refresh</button>
+        <form id="auth-setup-form" class="stack view-hidden" style="gap: 12px;">
+          <div>
+            <h1 class="auth-title">Claim Workspace Admin</h1>
+            <p class="auth-lead">
+              No administrator account exists yet. Create the first admin account to unlock InventoryPulse AI. Once claimed, this setup form locks permanently.
+            </p>
+          </div>
+          <div class="field">
+            <label for="setup-name">Display name</label>
+            <input id="setup-name" class="input" required placeholder="e.g. Alex Rivera" />
+          </div>
+          <div class="field">
+            <label for="setup-email">Work email *</label>
+            <input id="setup-email" type="email" class="input" required autocomplete="username" placeholder="admin@company.com" />
+          </div>
+          <div class="field">
+            <label for="setup-password">Password (min 8 characters) *</label>
+            <input id="setup-password" type="password" class="input" required minlength="8" autocomplete="new-password" placeholder="Choose a strong password" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 4px;">
+            Create Admin &amp; Enter
+          </button>
+        </form>
+
+        <form id="auth-login-form" class="stack view-hidden" style="gap: 12px;">
+          <div>
+            <h1 class="auth-title">Sign In</h1>
+            <p id="login-lead" class="auth-lead">
+              Sign in with your InventoryPulse AI account to access governance workflows and audit records.
+            </p>
+          </div>
+          <div id="login-email-field" class="field">
+            <label for="login-email">Email</label>
+            <input id="login-email" type="email" class="input" autocomplete="username" placeholder="name@company.com" />
+          </div>
+          <div class="field">
+            <label id="login-password-label" for="login-password">Password *</label>
+            <input id="login-password" type="password" class="input" required autocomplete="current-password" placeholder="Enter password" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 4px;">
+            Sign In
+          </button>
+        </form>
+
+        <div class="auth-meta">
+          <span>Cloud Dynasty · RBAC Protected</span>
+          <button type="button" id="btn-auth-theme" class="btn btn-ghost btn-sm">Toggle Theme</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="app-shell" class="app-shell view-hidden">
+      <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+      <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+        <a href="#overview" class="brand-mark" data-nav="overview">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="16" height="16" rx="3" stroke-width="1.75" />
+            <circle cx="10" cy="10" r="3" />
+            <path d="M10 4.5V6.5M10 13.5V15.5M4.5 10H6.5M13.5 10H15.5" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+          <span>InventoryPulse AI</span>
+        </a>
+
+        <div class="nav-section-label">Operations</div>
+        <nav class="sidebar-nav">
+          <button type="button" class="nav-btn active" data-nav="overview">
+            <span>Overview</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="register">
+            <span>AI System Register</span>
+            <span id="nav-count-total" class="nav-count">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="discovery">
+            <span>Discovery &amp; Connectors</span>
+            <span id="nav-count-shadow" class="nav-count">0</span>
+          </button>
+        </nav>
+
+        <div class="nav-section-label">Governance</div>
+        <nav class="sidebar-nav">
+          <button type="button" class="nav-btn" data-nav="governance">
+            <span>Governance &amp; Compliance</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="vendors">
+            <span>Vendors &amp; Incidents</span>
+            <span id="nav-count-incidents" class="nav-count">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="policies">
+            <span>Policies &amp; Monitoring</span>
+            <span id="nav-count-alerts" class="nav-count">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="intelligence">
+            <span>Intelligence &amp; Graph</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="audit">
+            <span>Audit &amp; Exports</span>
+          </button>
+          <button type="button" class="nav-btn view-hidden" id="nav-access-btn" data-nav="access">
+            <span>Access Control</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div id="sidebar-user" class="sidebar-user view-hidden">
+            <div id="sidebar-user-name" class="sidebar-user-name">—</div>
+            <div id="sidebar-user-meta" class="sidebar-user-meta">—</div>
+          </div>
+          <button type="button" id="btn-theme-toggle" class="nav-btn">
+            <span id="theme-toggle-label">Dark theme</span>
+          </button>
+          <a href="/docs" class="nav-btn">
+            <span>API Reference</span>
+          </a>
+          <button type="button" id="btn-logout" class="nav-btn">
+            <span>Sign out</span>
+          </button>
+        </div>
+      </aside>
+
+      <div class="main-col">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button id="mobile-menu-btn" type="button" class="mobile-menu-btn" aria-label="Toggle navigation">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                <path d="M3 5H15M3 9H15M3 13H15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+            </button>
+            <div class="breadcrumb">
+              <span class="breadcrumb-root">InventoryPulse AI</span>
+              <span class="breadcrumb-sep">/</span>
+              <span id="breadcrumb-current" class="breadcrumb-current">Overview</span>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <button id="btn-top-pulse" type="button" class="btn">Run Pulse</button>
+            <button id="btn-top-register" type="button" class="btn btn-primary">Register System</button>
+          </div>
+        </header>
+
+        <main class="content">
+          <!-- OVERVIEW -->
+          <section id="view-overview" class="view">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Enterprise AI Overview</h1>
+                <p class="page-lead">
+                  Cloud Dynasty · Beyond Boundaries. Beyond Time. Real-time inventory metrics, automated risk prioritization, and governance coverage across internal builds and embedded SaaS AI.
+                </p>
+              </div>
+              <button type="button" class="btn no-print" id="btn-overview-export">Open Audit Center</button>
+            </div>
+
+            <div class="kpi-strip">
+              <div class="kpi-cell">
+                <span class="kpi-label">Total AI Systems</span>
+                <span id="kpi-total" class="kpi-value">—</span>
+                <span id="kpi-total-note" class="kpi-note">Loading inventory</span>
+              </div>
+              <div class="kpi-cell">
+                <span class="kpi-label">Unresolved Shadow AI</span>
+                <span id="kpi-shadow" class="kpi-value">—</span>
+                <span id="kpi-shadow-note" class="kpi-note">Require triage</span>
+              </div>
+              <div class="kpi-cell">
+                <span class="kpi-label">Elevated Risk (P0 / P1)</span>
+                <span id="kpi-p0" class="kpi-value">—</span>
+                <span id="kpi-p0-note" class="kpi-note">Automated rule assessment</span>
+              </div>
+              <div class="kpi-cell">
+                <span class="kpi-label">Audit Readiness</span>
+                <span id="kpi-ready" class="kpi-value">—</span>
+                <span id="kpi-ready-note" class="kpi-note">Owner, risk &amp; shadow cleared</span>
               </div>
             </div>
 
-            <div class="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>System</th>
-                    <th>Owner / Vendor</th>
-                    <th>Status</th>
-                    <th>Risk</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="systems-body">
-                  <tr>
-                    <td colspan="5" class="empty">Loading inventory…</td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="split-grid">
+              <div class="stack">
+                <section class="panel">
+                  <div class="panel-header">
+                    <div>
+                      <h2 class="panel-title">Priority Remediation Queue</h2>
+                      <p class="panel-sub">Ranked by automated risk score. Click any item to review, assign ownership, or record a decision.</p>
+                    </div>
+                    <button type="button" class="btn btn-sm" id="btn-open-gaps-register">Open Register</button>
+                  </div>
+                  <div id="overview-queue" class="queue-list"></div>
+                </section>
+
+                <section class="panel">
+                  <div class="panel-header">
+                    <div>
+                      <h2 class="panel-title">Discovery Source Coverage</h2>
+                      <p class="panel-sub">Demo adapters are labeled transparently; use custom signal ingestion for live feeds.</p>
+                    </div>
+                    <button type="button" class="btn btn-sm" id="btn-goto-discovery">Connectors</button>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Source</th>
+                          <th>Mode</th>
+                          <th class="num">Systems</th>
+                          <th class="num">Shadow</th>
+                          <th class="num">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody id="overview-sources-body"></tbody>
+                    </table>
+                  </div>
+                </section>
+              </div>
+
+              <div class="stack">
+                <section class="panel">
+                  <div class="panel-header">
+                    <div>
+                      <h2 class="panel-title">Risk Distribution</h2>
+                      <p class="panel-sub">Human-assigned EU AI Act risk levels.</p>
+                    </div>
+                  </div>
+                  <div class="panel-body">
+                    <div id="overview-risk-bars" class="dist-list"></div>
+                  </div>
+                </section>
+
+                <section class="panel">
+                  <div class="panel-header">
+                    <div>
+                      <h2 class="panel-title">Department Usage</h2>
+                      <p class="panel-sub">AI systems grouped by owning department.</p>
+                    </div>
+                  </div>
+                  <div class="panel-body">
+                    <div id="overview-dept-bars" class="dist-list"></div>
+                  </div>
+                </section>
+
+                <section class="panel">
+                  <div class="panel-header">
+                    <div>
+                      <h2 class="panel-title">Vendor Footprint</h2>
+                      <p class="panel-sub">Internal builds vs embedded third-party vendors.</p>
+                    </div>
+                  </div>
+                  <div class="panel-body">
+                    <div id="overview-vendor-bars" class="dist-list"></div>
+                  </div>
+                </section>
+              </div>
             </div>
           </section>
 
-          <section class="card">
-            <h2 class="section-title">Compliance Gaps</h2>
-            <ul id="gaps-list" class="gaps-list">
-              <li>Loading…</li>
-            </ul>
+          <!-- AI SYSTEM REGISTER -->
+          <section id="view-register" class="view view-hidden">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">AI System Register</h1>
+                <p class="page-lead">
+                  Canonical inventory with deterministic natural-language search (try <span class="mono">shadow missing owner</span> or <span class="mono">high risk</span>), bulk remediation, and Risk Intelligence scoring.
+                </p>
+              </div>
+              <div class="filter-controls no-print">
+                <button type="button" class="btn" id="btn-reg-csv">Download CSV</button>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <div class="segmented" role="tablist" aria-label="Register views">
+                <button type="button" class="seg-btn active" data-filter="all">All</button>
+                <button type="button" class="seg-btn" data-filter="shadow">Shadow AI</button>
+                <button type="button" class="seg-btn" data-filter="embedded">Embedded SaaS</button>
+                <button type="button" class="seg-btn" data-filter="unclassified">Unclassified</button>
+                <button type="button" class="seg-btn" data-filter="needs_audit">Needs Audit</button>
+              </div>
+
+              <div class="filter-controls">
+                <form id="nl-search-form" style="display: flex; gap: 6px;">
+                  <input
+                    id="reg-search"
+                    type="search"
+                    class="input search-input"
+                    placeholder="Search or ask: shadow missing owner…"
+                    aria-label="Search AI systems"
+                  />
+                  <button type="submit" class="btn btn-sm" style="height: 34px;">Filter</button>
+                </form>
+                <select id="reg-source-filter" class="select" aria-label="Filter by source">
+                  <option value="">All sources</option>
+                  <option value="code_scan">Code Scan</option>
+                  <option value="saas_scan">SaaS Scan</option>
+                  <option value="api_telemetry">API Telemetry</option>
+                  <option value="manual">Manual</option>
+                </select>
+                <select id="reg-risk-filter" class="select" aria-label="Filter by risk level">
+                  <option value="">All risks</option>
+                  <option value="unacceptable">Unacceptable</option>
+                  <option value="high">High</option>
+                  <option value="limited">Limited</option>
+                  <option value="minimal">Minimal</option>
+                  <option value="unknown">Unknown</option>
+                </select>
+              </div>
+            </div>
+
+            <section class="panel">
+              <div id="nl-banner" class="nl-banner view-hidden">
+                <span id="nl-banner-text"></span>
+                <button type="button" class="btn btn-sm" id="btn-clear-nl">Clear</button>
+              </div>
+
+              <div id="bulk-bar" class="bulk-bar view-hidden">
+                <div><strong id="bulk-selected-count" class="tabular">0</strong> selected</div>
+                <div class="bulk-actions">
+                  <input id="bulk-owner-input" type="text" class="input" style="height: 30px; width: 165px;" placeholder="Assign owner…" />
+                  <button type="button" class="btn btn-sm" id="btn-bulk-owner">Apply Owner</button>
+                  <select id="bulk-risk-select" class="select" style="height: 30px;">
+                    <option value="">Set risk…</option>
+                    <option value="minimal">Minimal</option>
+                    <option value="limited">Limited</option>
+                    <option value="high">High</option>
+                    <option value="unacceptable">Unacceptable</option>
+                  </select>
+                  <button type="button" class="btn btn-sm" id="btn-bulk-risk">Apply Risk</button>
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-bulk-audit">Mark Audited</button>
+                  <button type="button" class="btn btn-sm btn-ghost" id="btn-bulk-clear">Clear</button>
+                </div>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width: 36px;">
+                        <input id="select-all-rows" type="checkbox" aria-label="Select all visible systems" />
+                      </th>
+                      <th><button type="button" class="sort-btn" data-sort="name">System</button></th>
+                      <th><button type="button" class="sort-btn" data-sort="owner">Owner / Vendor</button></th>
+                      <th><button type="button" class="sort-btn" data-sort="risk_score">Auto Risk Score</button></th>
+                      <th><button type="button" class="sort-btn" data-sort="risk_level">Human Risk</button></th>
+                      <th><button type="button" class="sort-btn" data-sort="status">Status</button></th>
+                      <th><button type="button" class="sort-btn" data-sort="last_audited">Last Audited</button></th>
+                    </tr>
+                  </thead>
+                  <tbody id="register-body"></tbody>
+                </table>
+              </div>
+              <div id="register-empty" class="empty-state view-hidden">
+                <p class="empty-title">No matching AI systems</p>
+                <p class="empty-desc">Adjust your query or run a discovery pulse to populate the register.</p>
+                <button type="button" class="btn btn-sm" id="btn-clear-filters">Clear Filters</button>
+              </div>
+            </section>
           </section>
 
-          <section id="output-card" class="card" hidden>
-            <div class="toolbar" style="margin-bottom: 0">
-              <h2 id="output-title" class="section-title" style="margin: 0">Output</h2>
-              <button id="btn-close-output" class="small" type="button">Hide</button>
+          <!-- DISCOVERY & CONNECTORS -->
+          <section id="view-discovery" class="view view-hidden">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Discovery &amp; Connectors</h1>
+                <p class="page-lead">
+                  Extensible connector architecture across code, SaaS, and API telemetry. Simulated demo adapters are explicitly labeled and never presented as live external discoveries.
+                </p>
+              </div>
             </div>
-            <pre id="output-json"></pre>
-          </section>
-        </div>
 
-        <aside class="card">
-          <h2 class="section-title">Register AI System</h2>
-          <form id="register-form">
-            <div class="field">
-              <label for="f-name">System name *</label>
-              <input id="f-name" required placeholder="e.g. Legal Contract Copilot" />
+            <section class="panel" style="margin-bottom: 20px;">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Connector Registry</h2>
+                  <p class="panel-sub">Live status depends on configured server environment credentials.</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Connector</th>
+                      <th>Mode</th>
+                      <th>Last Run</th>
+                      <th>Configuration</th>
+                      <th class="num">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="connectors-body"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel" style="margin-bottom: 20px;">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Live Discovery Workbench</h2>
+                  <p class="panel-sub">Execute real, non-simulated discovery across workspace files, SSO/procurement vendor exports, and API gateway logs.</p>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="export-actions" style="margin-bottom: 0;">
+                  <div class="export-item">
+                    <div>
+                      <h3>Local Workspace Code Scan</h3>
+                      <p>Scans actual source files and manifests on disk for 16 AI SDK signatures with line-level evidence.</p>
+                    </div>
+                    <form id="local-scan-form" class="stack" style="gap: 8px;">
+                      <input id="local-scan-subpath" class="input" placeholder="Optional subfolder (default: root)" />
+                      <button type="submit" class="btn btn-primary btn-sm" id="btn-run-local-scan">Run Live Code Scan</button>
+                    </form>
+                    <div id="local-scan-result" class="notice-line mono"></div>
+                  </div>
+
+                  <div class="export-item">
+                    <div>
+                      <h3>SaaS SSO / Vendor Catalog</h3>
+                      <p>Paste real CSV, JSON, or newline vendor lists to match 17 known embedded-AI SaaS products.</p>
+                    </div>
+                    <form id="saas-import-form" class="stack" style="gap: 8px;">
+                      <textarea id="saas-import-data" class="textarea" rows="3" placeholder="name,owner&#10;Salesforce,Sales Ops&#10;Notion,Product&#10;Zoom,IT"></textarea>
+                      <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <button type="submit" class="btn btn-primary btn-sm" id="btn-run-saas-import">Analyze &amp; Import</button>
+                        <button type="button" class="btn btn-sm" id="btn-probe-saas-live">Probe Slack/Notion</button>
+                      </div>
+                    </form>
+                    <div id="saas-import-result" class="notice-line mono"></div>
+                  </div>
+
+                  <div class="export-item">
+                    <div>
+                      <h3>API Gateway Log Analyzer</h3>
+                      <p>Paste real JSONL, Envoy, Kong, or text outbound logs to detect 15 AI provider endpoints.</p>
+                    </div>
+                    <form id="telemetry-scan-form" class="stack" style="gap: 8px;">
+                      <textarea id="telemetry-logs-input" class="textarea" rows="3" placeholder="POST https://api.openai.com/v1/chat/completions model=gpt-4o&#10;GET https://api.anthropic.com/v1/messages"></textarea>
+                      <button type="submit" class="btn btn-primary btn-sm" id="btn-run-telemetry-scan">Analyze Gateway Logs</button>
+                    </form>
+                    <div id="telemetry-scan-result" class="notice-line mono"></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div class="split-grid">
+              <div class="stack">
+                <section class="panel">
+                  <div class="panel-header">
+                    <div>
+                      <h2 class="panel-title">Run Discovery Pulse</h2>
+                      <p class="panel-sub">Executes selected simulated adapters and merges duplicates by name.</p>
+                    </div>
+                  </div>
+                  <div class="panel-body">
+                    <div class="form-grid" style="margin-bottom: 16px;">
+                      <label class="check-inline">
+                        <input id="pulse-inc-code" type="checkbox" checked />
+                        <span>Code Scan</span>
+                      </label>
+                      <label class="check-inline">
+                        <input id="pulse-inc-saas" type="checkbox" checked />
+                        <span>SaaS Embedded AI</span>
+                      </label>
+                      <label class="check-inline">
+                        <input id="pulse-inc-api" type="checkbox" checked />
+                        <span>API Telemetry</span>
+                      </label>
+                    </div>
+                    <button id="btn-run-custom-pulse" type="button" class="btn btn-primary">Run Selected Pulse</button>
+                  </div>
+                </section>
+
+                <section class="panel">
+                  <div class="panel-header">
+                    <div>
+                      <h2 class="panel-title">Pulse Run History</h2>
+                      <p class="panel-sub">Chronological log of all discovery pulses and custom ingestions.</p>
+                    </div>
+                  </div>
+                  <div id="pulse-history-list" class="queue-list"></div>
+                </section>
+              </div>
+
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Ingest Custom Signals</h2>
+                    <p class="panel-sub">Import real JSON findings from CI scanners, SSO exports, or API gateways.</p>
+                  </div>
+                </div>
+                <div class="panel-body">
+                  <form id="ingest-form" class="stack" style="gap: 14px;">
+                    <div class="field">
+                      <label for="ingest-source">Target connector</label>
+                      <select id="ingest-source" class="select">
+                        <option value="code_scan">Code Scan</option>
+                        <option value="saas_scan">SaaS Embedded AI</option>
+                        <option value="api_telemetry">API Telemetry</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="ingest-json">Signals JSON array</label>
+                      <textarea id="ingest-json" class="textarea mono" style="min-height: 175px;" spellcheck="false">[
+  {
+    "name": "Finance Forecast Copilot",
+    "path": "services/finance/forecast.py",
+    "models": ["gpt-4o-mini"],
+    "is_shadow": true,
+    "evidence": ["openai SDK", "spreadsheet summarizer"]
+  }
+]</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Ingest Signals</button>
+                  </form>
+                </div>
+              </section>
             </div>
-            <div class="field">
-              <label for="f-owner">Owner</label>
-              <input id="f-owner" placeholder="e.g. Legal Ops" />
+          </section>
+
+          <!-- GOVERNANCE & COMPLIANCE -->
+          <section id="view-governance" class="view view-hidden">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Governance &amp; Compliance</h1>
+                <p class="page-lead">
+                  Versioned multi-framework readiness evaluations, approval decision history, and the immutable operational audit log. Framework mappings support internal preparation and do not constitute legal certification.
+                </p>
+              </div>
             </div>
-            <div class="field">
-              <label for="f-vendor">Vendor</label>
-              <input id="f-vendor" placeholder="e.g. Internal" />
+
+            <div id="framework-strip" class="framework-strip" role="tablist" aria-label="Compliance frameworks"></div>
+
+            <section class="panel" style="margin-bottom: 20px;">
+              <div class="panel-header">
+                <div>
+                  <h2 id="fw-detail-title" class="panel-title">Framework Controls</h2>
+                  <p id="fw-detail-sub" class="panel-sub">Select a framework above to inspect controls and failing systems.</p>
+                </div>
+                <span id="fw-detail-pct" class="state-text"></span>
+              </div>
+              <div id="fw-controls-list"></div>
+            </section>
+
+            <div class="two-col-even">
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Governance Decision History</h2>
+                    <p class="panel-sub">Recorded approvals, rejections, and exceptions. Submit new decisions inside any system drawer.</p>
+                  </div>
+                </div>
+                <div id="decisions-list"></div>
+              </section>
+
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Immutable Audit Log</h2>
+                    <p class="panel-sub">Every system, governance, vendor, incident, and export action.</p>
+                  </div>
+                </div>
+                <div id="audit-log-list" style="max-height: 400px; overflow-y: auto;"></div>
+              </section>
             </div>
-            <div class="field">
-              <label for="f-department">Department</label>
-              <input id="f-department" placeholder="e.g. Legal" />
+          </section>
+
+          <!-- VENDORS & INCIDENTS -->
+          <section id="view-vendors" class="view view-hidden">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Vendors &amp; AI Incidents</h1>
+                <p class="page-lead">
+                  Track third-party AI vendor DPAs, training opt-out posture, and manually registered AI security or policy incidents linked to affected systems.
+                </p>
+              </div>
+              <div class="filter-controls">
+                <button type="button" class="btn" id="btn-open-vendor-drawer">Add Vendor</button>
+                <button type="button" class="btn btn-primary" id="btn-open-incident-drawer">Log Incident</button>
+              </div>
             </div>
-            <div class="field">
-              <label for="f-models">Models used (comma-separated)</label>
-              <input id="f-models" placeholder="gpt-4o, claude-3-haiku" />
+
+            <div class="stack">
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Third-Party Vendor Risk Register</h2>
+                    <p class="panel-sub">Data processing, model training opt-out, and approval status for SaaS &amp; AI providers.</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Vendor</th>
+                        <th>Approval</th>
+                        <th>Risk Tier</th>
+                        <th>DPA Status</th>
+                        <th>Training Opt-Out</th>
+                        <th class="num">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="vendors-body"></tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">AI Incident Management</h2>
+                    <p class="panel-sub">Manually registered incidents and investigation timelines. Automated detection applies only where live telemetry exists.</p>
+                  </div>
+                </div>
+                <div id="incidents-list"></div>
+              </section>
             </div>
-            <div class="field">
-              <label for="f-risk">Risk level</label>
-              <select id="f-risk">
-                <option value="unknown">unknown</option>
-                <option value="minimal">minimal</option>
-                <option value="limited">limited</option>
-                <option value="high">high</option>
-                <option value="unacceptable">unacceptable</option>
-              </select>
+          </section>
+
+          <!-- AUDIT & EXPORTS -->
+          <section id="view-audit" class="view view-hidden">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Audit Readiness &amp; Exports</h1>
+                <p class="page-lead">
+                  Download canonical JSON audit packs, formula-safe CSV spreadsheets for procurement reviews, or printable governance summaries.
+                </p>
+              </div>
+              <div class="filter-controls no-print">
+                <button type="button" class="btn" id="btn-restore-local">Restore Local Backup</button>
+              </div>
             </div>
-            <label class="checkbox-row">
-              <input id="f-shadow" type="checkbox" />
-              Flag as shadow AI
-            </label>
-            <label class="checkbox-row">
-              <input id="f-embedded" type="checkbox" />
-              Embedded in SaaS vendor
-            </label>
-            <button class="primary" type="submit" style="width: 100%; justify-content: center">
-              Register System
-            </button>
-            <div id="form-status" class="status-line" role="status"></div>
-          </form>
-        </aside>
+
+            <div class="export-actions no-print">
+              <div class="export-item">
+                <div>
+                  <h3>Audit-Ready JSON</h3>
+                  <p>Includes canonical systems, enterprise framework readiness, vendor counts, and open incidents.</p>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-dl-json">Download JSON</button>
+                  <button type="button" class="btn btn-sm" id="btn-copy-json">Copy</button>
+                </div>
+              </div>
+
+              <div class="export-item">
+                <div>
+                  <h3>Procurement CSV</h3>
+                  <p>Formula-safe spreadsheet ready for Excel, Google Sheets, and vendor review questionnaires.</p>
+                </div>
+                <div>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-dl-csv">Download CSV</button>
+                </div>
+              </div>
+
+              <div class="export-item">
+                <div>
+                  <h3>Governance Report</h3>
+                  <p>Print or save this view to PDF, or restore/merge a previously exported JSON register file.</p>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-print-report">Print / Save PDF</button>
+                  <label class="btn btn-sm" style="cursor: pointer;">
+                    Import JSON
+                    <input id="import-json-file" type="file" accept="application/json,.json" hidden />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <section class="panel no-print" style="margin-bottom: 20px;">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Database Engine &amp; PostgreSQL Sync</h2>
+                  <p id="db-status-sub" class="panel-sub">Checking active persistence engine and PostgreSQL configuration…</p>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" class="btn btn-sm" id="btn-pg-verify">Verify PostgreSQL</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-pg-sync">Sync SQLite → PostgreSQL</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div id="db-status-detail" class="notice-line mono">Active runtime: SQLite WAL</div>
+              </div>
+            </section>
+
+            <section class="panel no-print">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Live Export Preview</h2>
+                  <p class="panel-sub">Payload returned by <span class="mono">GET /audit/export</span>.</p>
+                </div>
+                <button type="button" class="btn btn-sm" id="btn-refresh-preview">Refresh Preview</button>
+              </div>
+              <pre id="audit-json-preview" class="json-preview">Loading…</pre>
+            </section>
+          </section>
+
+          <!-- ACCESS CONTROL & MIGRATIONS (ADMIN) -->
+          <section id="view-access" class="view view-hidden">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Access Control &amp; Schema</h1>
+                <p class="page-lead">
+                  Manage workspace roles (<span class="mono">admin</span>, <span class="mono">governor</span>, <span class="mono">auditor</span>, <span class="mono">viewer</span>) and inspect applied versioned database migrations.
+                </p>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-open-user-drawer">Add User</button>
+            </div>
+
+            <div class="stack">
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Workspace Accounts</h2>
+                    <p class="panel-sub">Passwords are stored exclusively as salted scrypt hashes. Sessions expire after 24 hours.</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>User</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Created</th>
+                        <th class="num">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="users-body"></tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Database Schema Migrations</h2>
+                    <p id="migrations-sub" class="panel-sub">Applied versioned SQL migrations.</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Version</th>
+                        <th>Migration</th>
+                        <th>Applied At</th>
+                      </tr>
+                    </thead>
+                    <tbody id="migrations-body"></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <!-- POLICIES, SCHEDULER & MONITORING -->
+          <section id="view-policies" class="view view-hidden">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Policies &amp; Continuous Monitoring</h1>
+                <p class="page-lead">
+                  Configurable governance rules evaluated live against the canonical AI register, paired with scheduled discovery scans and actionable alert tracking.
+                </p>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-run-scheduler-now">Run Scan &amp; Sync Alerts</button>
+            </div>
+
+            <div class="split-grid" style="margin-bottom: 20px;">
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Active Monitoring Alerts</h2>
+                    <p class="panel-sub">Automatically raised and resolved from live register, incident, vendor, and policy state.</p>
+                  </div>
+                  <button type="button" class="btn btn-sm" id="btn-refresh-monitoring">Refresh</button>
+                </div>
+                <div id="alerts-list" class="queue-list"></div>
+              </section>
+
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Background Scan Scheduler</h2>
+                    <p id="scheduler-status-sub" class="panel-sub">Scheduled scans remain paused until enabled.</p>
+                  </div>
+                </div>
+                <div class="panel-body">
+                  <form id="scheduler-form" class="stack" style="gap: 14px;">
+                    <label class="check-inline">
+                      <input id="sched-enabled" type="checkbox" />
+                      <span>Enable recurring background discovery pulse</span>
+                    </label>
+                    <div class="form-grid">
+                      <div class="field">
+                        <label for="sched-freq">Interval (minutes, 5–10080)</label>
+                        <input id="sched-freq" type="number" class="input" min="5" max="10080" value="60" required />
+                      </div>
+                      <div class="field">
+                        <label for="sched-stale">Stale audit alert (days)</label>
+                        <input id="sched-stale" type="number" class="input" min="7" max="365" value="90" required />
+                      </div>
+                    </div>
+                    <div class="form-grid" style="gap: 8px;">
+                      <label class="check-inline">
+                        <input id="sched-code" type="checkbox" checked />
+                        <span>Code Scan</span>
+                      </label>
+                      <label class="check-inline">
+                        <input id="sched-saas" type="checkbox" checked />
+                        <span>SaaS Embedded</span>
+                      </label>
+                      <label class="check-inline">
+                        <input id="sched-api" type="checkbox" checked />
+                        <span>API Telemetry</span>
+                      </label>
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                      <button type="submit" class="btn btn-primary btn-sm" id="btn-save-scheduler">Save Schedule</button>
+                      <span id="sched-last-meta" class="notice-line mono"></span>
+                    </div>
+                  </form>
+                </div>
+              </section>
+            </div>
+
+            <section class="panel" style="margin-bottom: 20px;">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Live Policy Violations</h2>
+                  <p class="panel-sub">Real-time rule checks across active systems and linked vendor profiles.</p>
+                </div>
+              </div>
+              <div id="violations-list" class="queue-list"></div>
+            </section>
+
+            <div class="split-grid">
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Governance Policies</h2>
+                    <p class="panel-sub">Toggle rules on/off or remove custom entries. Core controls are pre-seeded on first boot.</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Code</th>
+                        <th>Policy</th>
+                        <th>Severity</th>
+                        <th>Enabled</th>
+                        <th class="num">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="policies-body"></tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Add Governance Policy</h2>
+                    <p class="panel-sub">Create a custom rule bound to one of the deterministic policy evaluators.</p>
+                  </div>
+                </div>
+                <div class="panel-body">
+                  <form id="policy-form" class="stack" style="gap: 12px;">
+                    <div class="form-grid">
+                      <div class="field">
+                        <label for="pol-code">Code *</label>
+                        <input id="pol-code" class="input" placeholder="e.g. POL-007" required />
+                      </div>
+                      <div class="field">
+                        <label for="pol-severity">Severity *</label>
+                        <select id="pol-severity" class="select">
+                          <option value="critical">Critical</option>
+                          <option value="high" selected>High</option>
+                          <option value="medium">Medium</option>
+                          <option value="low">Low</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label for="pol-title">Title *</label>
+                      <input id="pol-title" class="input" placeholder="e.g. Quarterly Audit Review" required />
+                    </div>
+                    <div class="field">
+                      <label for="pol-rule">Evaluator rule *</label>
+                      <select id="pol-rule" class="select">
+                        <option value="require_owner">Require accountable owner</option>
+                        <option value="no_shadow_ai">No unresolved shadow AI</option>
+                        <option value="require_risk_classification">Require risk classification</option>
+                        <option value="high_risk_docs">High-risk oversight docs</option>
+                        <option value="embedded_vendor_dpa">Embedded SaaS vendor DPA</option>
+                        <option value="audit_freshness">Audit freshness threshold</option>
+                      </select>
+                    </div>
+                    <div class="field" id="pol-threshold-field">
+                      <label for="pol-threshold">Threshold days (audit freshness rule)</label>
+                      <input id="pol-threshold" type="number" class="input" min="1" max="365" value="90" />
+                    </div>
+                    <div class="field">
+                      <label for="pol-desc">Description *</label>
+                      <textarea id="pol-desc" class="textarea" rows="2" placeholder="Describe the compliance expectation..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-create-policy">Create Policy</button>
+                  </form>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <!-- INTELLIGENCE & RELATIONSHIP GRAPH -->
+          <section id="view-intelligence" class="view view-hidden">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Governance Intelligence &amp; Graph</h1>
+                <p class="page-lead">
+                  Weighted governance maturity index, deterministic live-data Q&amp;A, and an interactive entity graph connecting AI systems, vendors, models, departments, and active incidents.
+                </p>
+              </div>
+              <button type="button" class="btn" id="btn-refresh-intel">Refresh Analysis</button>
+            </div>
+
+            <div class="split-grid" style="margin-bottom: 20px;">
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Governance Maturity Index</h2>
+                    <p id="maturity-methodology" class="panel-sub">Internal weighted benchmark calculated live from database records.</p>
+                  </div>
+                </div>
+                <div class="panel-body">
+                  <div class="maturity-hero">
+                    <div>
+                      <div id="maturity-score-val" class="maturity-score-val">—</div>
+                      <div id="maturity-tier-label" class="notice-line">Calculating maturity tier…</div>
+                    </div>
+                    <div style="text-align: right;">
+                      <div class="kpi-label" style="margin: 0;">Scale</div>
+                      <div class="mono" style="font-size: 12px; color: var(--text-muted);">0–100 weighted</div>
+                    </div>
+                  </div>
+                  <div id="maturity-bars" class="dist-list" style="margin-top: 16px;"></div>
+                </div>
+              </section>
+
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Deterministic Governance Insights</h2>
+                    <p class="panel-sub">Structured live query engine — answers strictly from current database state (no generative LLM calls).</p>
+                  </div>
+                </div>
+                <div class="panel-body stack" style="gap: 12px;">
+                  <form id="intel-ask-form" style="display: flex; gap: 8px;">
+                    <input id="intel-question" class="input" style="flex: 1;" placeholder="Ask e.g. Which vendors are missing a DPA?" />
+                    <button type="submit" class="btn btn-primary">Ask</button>
+                  </form>
+                  <div class="chip-row">
+                    <button type="button" class="btn btn-sm chip-ask" data-q="Which vendors are missing a DPA?">Vendor DPAs</button>
+                    <button type="button" class="btn btn-sm chip-ask" data-q="Show active policy violations">Policy violations</button>
+                    <button type="button" class="btn btn-sm chip-ask" data-q="Which systems are missing an owner?">Missing owners</button>
+                    <button type="button" class="btn btn-sm chip-ask" data-q="Rank the riskiest and shadow AI systems">Shadow &amp; risk</button>
+                    <button type="button" class="btn btn-sm chip-ask" data-q="Summarize open AI incidents">Open incidents</button>
+                  </div>
+                  <div id="intel-answer-box" class="insight-box">
+                    <div id="intel-answer-text" class="insight-answer">Select a quick query above or ask a question about owners, DPAs, shadow AI, incidents, or policy violations.</div>
+                    <ul id="intel-answer-highlights" class="evidence-list" style="margin-top: 8px; font-family: var(--font-sans);"></ul>
+                    <div id="intel-answer-disclaimer" class="notice-line" style="margin-top: 8px;"></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">AI Ecosystem Relationship Graph</h2>
+                  <p id="graph-summary" class="panel-sub">Click any AI system node to inspect its details, risk score, and governance decisions.</p>
+                </div>
+                <div class="graph-legend">
+                  <span class="legend-item"><span class="legend-dot dot-system"></span>System</span>
+                  <span class="legend-item"><span class="legend-dot dot-vendor"></span>Vendor</span>
+                  <span class="legend-item"><span class="legend-dot dot-model"></span>Model</span>
+                  <span class="legend-item"><span class="legend-dot dot-dept"></span>Department</span>
+                  <span class="legend-item"><span class="legend-dot dot-incident"></span>Incident</span>
+                </div>
+              </div>
+              <div class="graph-wrap">
+                <svg id="relationship-graph-svg" class="graph-svg" viewBox="0 0 960 440" role="img" aria-label="AI system relationship graph"></svg>
+              </div>
+            </section>
+          </section>
+        </main>
       </div>
     </div>
 
-    <script>
-      const els = {
-        total: document.getElementById("m-total"),
-        shadow: document.getElementById("m-shadow"),
-        embedded: document.getElementById("m-embedded"),
-        audit: document.getElementById("m-audit"),
-        body: document.getElementById("systems-body"),
-        gaps: document.getElementById("gaps-list"),
-        filterShadow: document.getElementById("filter-shadow"),
-        filterStatus: document.getElementById("filter-status"),
-        outputCard: document.getElementById("output-card"),
-        outputTitle: document.getElementById("output-title"),
-        outputJson: document.getElementById("output-json"),
-        formStatus: document.getElementById("form-status"),
-      };
+    <div id="drawer-overlay" class="overlay"></div>
 
-      function showOutput(title, payload) {
-        els.outputTitle.textContent = title;
-        els.outputJson.textContent = JSON.stringify(payload, null, 2);
-        els.outputCard.hidden = false;
-      }
+    <!-- SYSTEM DETAIL / REMEDIATION / RISK / DECISION DRAWER -->
+    <aside id="detail-drawer" class="drawer" aria-label="AI system details" aria-hidden="true">
+      <div class="drawer-header">
+        <div>
+          <h2 id="detail-title" class="drawer-title">System Details</h2>
+          <div id="detail-meta" class="drawer-meta"></div>
+        </div>
+        <button id="btn-close-detail" type="button" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <form id="detail-form" style="display: contents;">
+        <div class="drawer-body">
+          <!-- Automated Risk Intelligence Box -->
+          <div class="intel-box">
+            <div class="intel-head">
+              <div>
+                <div style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Automated Risk Intelligence</div>
+                <div id="intel-sub" class="notice-line" style="margin-top: 2px;">Rule-based score (separate from human classification)</div>
+              </div>
+              <div style="text-align: right;">
+                <span id="intel-score" class="intel-score">—</span>
+                <div id="intel-rec" class="state-text" style="font-size: 11.5px;"></div>
+              </div>
+            </div>
+            <ul id="intel-factors" class="evidence-list" style="margin-top: 6px; font-family: var(--font-sans);"></ul>
+            <div style="margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+              <span style="font-size: 11.5px; color: var(--text-muted);">Prioritization aid only — not legal advice.</span>
+              <button id="btn-apply-rec-risk" type="button" class="btn btn-sm">Use Recommended Risk</button>
+            </div>
+          </div>
 
-      function badge(text, cls) {
-        const span = document.createElement("span");
-        span.className = "badge " + cls;
-        span.textContent = text;
-        return span;
-      }
+          <div class="form-grid">
+            <div class="field full">
+              <label for="d-name">System name *</label>
+              <input id="d-name" class="input" required />
+            </div>
+            <div class="field">
+              <label for="d-owner">Owner</label>
+              <input id="d-owner" class="input" placeholder="e.g. Security / AI Governance" />
+            </div>
+            <div class="field">
+              <label for="d-department">Department</label>
+              <input id="d-department" class="input" placeholder="e.g. Engineering" />
+            </div>
+            <div class="field">
+              <label for="d-vendor">Vendor</label>
+              <input id="d-vendor" class="input" placeholder="e.g. Internal, Salesforce" />
+            </div>
+            <div class="field">
+              <label for="d-version">Version</label>
+              <input id="d-version" class="input" placeholder="e.g. 2.1.0" />
+            </div>
+            <div class="field">
+              <label for="d-risk">Human-approved risk level</label>
+              <select id="d-risk" class="select">
+                <option value="unknown">Unknown</option>
+                <option value="minimal">Minimal</option>
+                <option value="limited">Limited</option>
+                <option value="high">High</option>
+                <option value="unacceptable">Unacceptable</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="d-status">Governance status</label>
+              <select id="d-status" class="select">
+                <option value="shadow">Shadow</option>
+                <option value="discovered">Discovered</option>
+                <option value="registered">Registered</option>
+                <option value="under_review">Under review</option>
+                <option value="approved">Approved</option>
+                <option value="restricted">Restricted</option>
+                <option value="retired">Retired</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="d-category">EU AI Act category / article note</label>
+              <input id="d-category" class="input" placeholder="e.g. limited, Annex III high-risk" />
+            </div>
+            <div class="field full">
+              <label for="d-purpose">Intended purpose</label>
+              <input id="d-purpose" class="input" />
+            </div>
+            <div class="field full">
+              <label for="d-models">Models used (comma-separated)</label>
+              <input id="d-models" class="input mono" />
+            </div>
+            <div class="field full">
+              <label for="d-endpoints">Endpoints (comma-separated)</label>
+              <input id="d-endpoints" class="input mono" />
+            </div>
+            <div class="field full">
+              <label for="d-data">Data categories (comma-separated)</label>
+              <input id="d-data" class="input" />
+            </div>
+            <div class="field full">
+              <label for="d-tags">Tags (comma-separated)</label>
+              <input id="d-tags" class="input" />
+            </div>
+            <div class="field full">
+              <label for="d-notes">Compliance &amp; audit notes</label>
+              <textarea id="d-notes" class="textarea"></textarea>
+            </div>
+            <div class="field">
+              <label class="check-inline">
+                <input id="d-shadow" type="checkbox" />
+                <span>Flagged as Shadow AI</span>
+              </label>
+            </div>
+            <div class="field">
+              <label class="check-inline">
+                <input id="d-embedded" type="checkbox" />
+                <span>Embedded in SaaS vendor</span>
+              </label>
+            </div>
+          </div>
 
-      async function loadData() {
-        const params = new URLSearchParams();
-        if (els.filterShadow.checked) params.set("shadow_only", "true");
-        if (els.filterStatus.value) params.set("status", els.filterStatus.value);
+          <hr class="divider" />
+          <div style="font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 10px;">Record Governance Decision</div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="gov-decision">Decision</label>
+              <select id="gov-decision" class="select">
+                <option value="approve">Approve</option>
+                <option value="request_changes">Request changes</option>
+                <option value="exception_granted">Grant temporary exception</option>
+                <option value="reject">Reject &amp; restrict</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="gov-reviewer">Reviewer</label>
+              <input id="gov-reviewer" class="input" placeholder="e.g. AI Governance Lead" />
+            </div>
+            <div class="field full">
+              <label for="gov-rationale">Written rationale</label>
+              <input id="gov-rationale" class="input" placeholder="Explain basis for decision…" />
+            </div>
+            <div class="field full">
+              <button id="btn-submit-decision" type="button" class="btn btn-sm">Record Decision</button>
+            </div>
+          </div>
 
-        const [snapRes, sysRes] = await Promise.all([
-          fetch("/snapshot"),
-          fetch("/systems" + (params.toString() ? "?" + params.toString() : "")),
-        ]);
-        const snap = await snapRes.json();
-        const systems = await sysRes.json();
+          <hr class="divider" />
+          <div style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Discovery Evidence Trail</div>
+          <ul id="d-evidence" class="evidence-list"></ul>
+        </div>
+        <div class="drawer-footer">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="btn-delete-system" type="button" class="btn btn-danger btn-sm">Delete</button>
+            <button id="btn-confirm-delete" type="button" class="btn btn-danger-solid btn-sm view-hidden">Confirm Delete</button>
+            <button id="btn-detail-audit" type="button" class="btn btn-sm">Mark Audited</button>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button id="btn-cancel-detail" type="button" class="btn btn-sm">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+          </div>
+        </div>
+      </form>
+    </aside>
 
-        els.total.textContent = String(snap.total_systems);
-        els.shadow.textContent = String(snap.shadow_count);
-        els.embedded.textContent = String(snap.embedded_count);
-        els.audit.textContent = snap.audit_ready ? "Yes" : "No";
-        els.audit.style.color = snap.audit_ready ? "var(--ok)" : "var(--warn)";
+    <!-- CREATE SYSTEM DRAWER -->
+    <aside id="create-drawer" class="drawer" aria-label="Register new AI system" aria-hidden="true">
+      <div class="drawer-header">
+        <div>
+          <h2 class="drawer-title">Register AI System</h2>
+          <div class="drawer-meta">Add an internal build or vendor-embedded AI feature.</div>
+        </div>
+        <button id="btn-close-create" type="button" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <form id="create-form" style="display: contents;">
+        <div class="drawer-body">
+          <div class="form-grid">
+            <div class="field full">
+              <label for="c-name">System name *</label>
+              <input id="c-name" class="input" required placeholder="e.g. Legal Contract Copilot" />
+            </div>
+            <div class="field">
+              <label for="c-owner">Owner</label>
+              <input id="c-owner" class="input" placeholder="e.g. Legal Ops" />
+            </div>
+            <div class="field">
+              <label for="c-department">Department</label>
+              <input id="c-department" class="input" placeholder="e.g. Legal" />
+            </div>
+            <div class="field">
+              <label for="c-vendor">Vendor</label>
+              <input id="c-vendor" class="input" placeholder="e.g. Internal" />
+            </div>
+            <div class="field">
+              <label for="c-risk">Risk level</label>
+              <select id="c-risk" class="select">
+                <option value="unknown">Unknown</option>
+                <option value="minimal">Minimal</option>
+                <option value="limited">Limited</option>
+                <option value="high">High</option>
+                <option value="unacceptable">Unacceptable</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="c-purpose">Intended purpose</label>
+              <input id="c-purpose" class="input" />
+            </div>
+            <div class="field full">
+              <label for="c-models">Models used (comma-separated)</label>
+              <input id="c-models" class="input mono" />
+            </div>
+            <div class="field full">
+              <label for="c-data">Data categories (comma-separated)</label>
+              <input id="c-data" class="input" />
+            </div>
+            <div class="field full">
+              <label for="c-notes">Compliance notes</label>
+              <textarea id="c-notes" class="textarea"></textarea>
+            </div>
+            <div class="field">
+              <label class="check-inline"><input id="c-shadow" type="checkbox" /><span>Flag as Shadow AI</span></label>
+            </div>
+            <div class="field">
+              <label class="check-inline"><input id="c-embedded" type="checkbox" /><span>Embedded in SaaS vendor</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="drawer-footer">
+          <span></span>
+          <div style="display: flex; gap: 8px;">
+            <button id="btn-cancel-create" type="button" class="btn btn-sm">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">Register System</button>
+          </div>
+        </div>
+      </form>
+    </aside>
 
-        els.gaps.replaceChildren();
-        if (!snap.gaps.length) {
-          const li = document.createElement("li");
-          li.textContent = "No compliance gaps detected.";
-          els.gaps.appendChild(li);
-        } else {
-          for (const g of snap.gaps) {
-            const li = document.createElement("li");
-            li.textContent = g;
-            els.gaps.appendChild(li);
-          }
-        }
+    <!-- VENDOR DRAWER -->
+    <aside id="vendor-drawer" class="drawer" aria-label="Vendor profile" aria-hidden="true">
+      <div class="drawer-header">
+        <div>
+          <h2 id="vendor-drawer-title" class="drawer-title">Add Vendor Profile</h2>
+          <div class="drawer-meta">Document third-party AI DPA and model training posture.</div>
+        </div>
+        <button id="btn-close-vendor" type="button" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <form id="vendor-form" style="display: contents;">
+        <div class="drawer-body">
+          <div class="form-grid">
+            <div class="field full">
+              <label for="v-name">Vendor name *</label>
+              <input id="v-name" class="input" required placeholder="e.g. Anthropic" />
+            </div>
+            <div class="field full">
+              <label for="v-type">AI provider type</label>
+              <input id="v-type" class="input" placeholder="e.g. Embedded SaaS AI, LLM API" />
+            </div>
+            <div class="field">
+              <label for="v-approval">Approval status</label>
+              <select id="v-approval" class="select">
+                <option value="unreviewed">Unreviewed</option>
+                <option value="under_review">Under review</option>
+                <option value="approved">Approved</option>
+                <option value="restricted">Restricted</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="v-tier">Risk tier</label>
+              <select id="v-tier" class="select">
+                <option value="unknown">Unknown</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="v-dpa">DPA status</label>
+              <select id="v-dpa" class="select">
+                <option value="missing">Missing</option>
+                <option value="pending">Pending</option>
+                <option value="signed">Signed</option>
+                <option value="not_required">Not required</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="v-optout">Model training opt-out</label>
+              <select id="v-optout" class="select">
+                <option value="unknown">Unknown</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="not_available">Not available</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="v-notes">Security &amp; review notes</label>
+              <textarea id="v-notes" class="textarea"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="drawer-footer">
+          <span></span>
+          <div style="display: flex; gap: 8px;">
+            <button id="btn-cancel-vendor" type="button" class="btn btn-sm">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">Save Vendor</button>
+          </div>
+        </div>
+      </form>
+    </aside>
 
-        els.body.replaceChildren();
-        if (!systems.length) {
-          const tr = document.createElement("tr");
-          const td = document.createElement("td");
-          td.colSpan = 5;
-          td.className = "empty";
-          td.textContent = "No systems match the current filter.";
-          tr.appendChild(td);
-          els.body.appendChild(tr);
-          return;
-        }
+    <!-- INCIDENT DRAWER -->
+    <aside id="incident-drawer" class="drawer" aria-label="Log AI incident" aria-hidden="true">
+      <div class="drawer-header">
+        <div>
+          <h2 class="drawer-title">Log AI Incident</h2>
+          <div class="drawer-meta">Manually register a security, policy, or model incident.</div>
+        </div>
+        <button id="btn-close-incident" type="button" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <form id="incident-form" style="display: contents;">
+        <div class="drawer-body">
+          <div class="form-grid">
+            <div class="field full">
+              <label for="i-title">Incident title *</label>
+              <input id="i-title" class="input" required placeholder="e.g. Unapproved customer PII sent to external LLM" />
+            </div>
+            <div class="field">
+              <label for="i-category">Category</label>
+              <select id="i-category" class="select">
+                <option value="data_exposure">Data exposure</option>
+                <option value="shadow_api">Shadow API usage</option>
+                <option value="policy_violation">Policy violation</option>
+                <option value="hallucination_bias">Hallucination / Bias</option>
+                <option value="security_prompt">Prompt injection / Security</option>
+                <option value="vendor_outage">Vendor outage</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="i-severity">Severity</label>
+              <select id="i-severity" class="select">
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="i-system">Affected AI system</label>
+              <select id="i-system" class="select"></select>
+            </div>
+            <div class="field full">
+              <label for="i-reporter">Reporter</label>
+              <input id="i-reporter" class="input" placeholder="e.g. Security Operations" />
+            </div>
+            <div class="field full">
+              <label for="i-desc">Description *</label>
+              <textarea id="i-desc" class="textarea" required></textarea>
+            </div>
+            <div class="field full">
+              <label for="i-plan">Remediation plan</label>
+              <textarea id="i-plan" class="textarea"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="drawer-footer">
+          <span></span>
+          <div style="display: flex; gap: 8px;">
+            <button id="btn-cancel-incident" type="button" class="btn btn-sm">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">Log Incident</button>
+          </div>
+        </div>
+      </form>
+    </aside>
 
-        for (const s of systems) {
-          const tr = document.createElement("tr");
+    <!-- CREATE USER DRAWER (ADMIN) -->
+    <aside id="user-drawer" class="drawer" aria-label="Add workspace user" aria-hidden="true">
+      <div class="drawer-header">
+        <div>
+          <h2 class="drawer-title">Add Workspace User</h2>
+          <div class="drawer-meta">Assign least-privilege RBAC access for governance team members.</div>
+        </div>
+        <button id="btn-close-user" type="button" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <form id="user-form" style="display: contents;">
+        <div class="drawer-body">
+          <div class="form-grid">
+            <div class="field full">
+              <label for="u-name">Display name *</label>
+              <input id="u-name" class="input" required placeholder="e.g. Jordan Patel" />
+            </div>
+            <div class="field full">
+              <label for="u-email">Email *</label>
+              <input id="u-email" type="email" class="input" required placeholder="jordan@company.com" />
+            </div>
+            <div class="field">
+              <label for="u-role">Role</label>
+              <select id="u-role" class="select">
+                <option value="viewer">Viewer (read-only)</option>
+                <option value="auditor">Auditor (audit &amp; exports)</option>
+                <option value="governor">Governor (manage register &amp; decisions)</option>
+                <option value="admin">Admin (full access &amp; users)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="u-password">Initial password (min 8 chars) *</label>
+              <input id="u-password" type="password" class="input" required minlength="8" autocomplete="new-password" />
+            </div>
+          </div>
+          <p class="role-note" style="margin-top: 14px;">
+            Share the initial password securely outside this app. Users authenticate via server-verified sessions.
+          </p>
+        </div>
+        <div class="drawer-footer">
+          <span></span>
+          <div style="display: flex; gap: 8px;">
+            <button id="btn-cancel-user" type="button" class="btn btn-sm">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">Create User</button>
+          </div>
+        </div>
+      </form>
+    </aside>
 
-          const nameTd = document.createElement("td");
-          const title = document.createElement("div");
-          title.className = "sys-name";
-          title.textContent = s.name;
-          nameTd.appendChild(title);
-          const metaParts = [s.discovery_source];
-          if (s.models_used && s.models_used.length) metaParts.push(s.models_used.join(", "));
-          if (s.is_embedded) metaParts.push("embedded");
-          const meta = document.createElement("div");
-          meta.className = "sys-meta";
-          meta.textContent = metaParts.join(" · ");
-          nameTd.appendChild(meta);
-          tr.appendChild(nameTd);
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-          const ownerTd = document.createElement("td");
-          const ownerDiv = document.createElement("div");
-          ownerDiv.textContent = s.owner || "—";
-          ownerTd.appendChild(ownerDiv);
-          if (s.vendor) {
-            const vendorDiv = document.createElement("div");
-            vendorDiv.className = "sys-meta";
-            vendorDiv.textContent = s.vendor;
-            ownerTd.appendChild(vendorDiv);
-          }
-          tr.appendChild(ownerTd);
-
-          const statusTd = document.createElement("td");
-          statusTd.appendChild(
-            badge(
-              s.status,
-              s.is_shadow ? "badge-shadow" : s.status === "approved" ? "badge-ok" : "badge-gold",
-            ),
-          );
-          if (s.last_audited) {
-            const aud = document.createElement("div");
-            aud.className = "sys-meta";
-            aud.textContent = "audited";
-            statusTd.appendChild(aud);
-          }
-          tr.appendChild(statusTd);
-
-          const riskTd = document.createElement("td");
-          riskTd.appendChild(
-            badge(
-              s.risk_level,
-              s.risk_level === "high" || s.risk_level === "unacceptable"
-                ? "badge-shadow"
-                : s.risk_level === "unknown"
-                  ? "badge-warn"
-                  : "badge-ok",
-            ),
-          );
-          tr.appendChild(riskTd);
-
-          const actTd = document.createElement("td");
-          const actWrap = document.createElement("div");
-          actWrap.className = "row-actions";
-
-          const auditBtn = document.createElement("button");
-          auditBtn.type = "button";
-          auditBtn.className = "small";
-          auditBtn.textContent = "Mark Audited";
-          auditBtn.addEventListener("click", async () => {
-            await fetch(`/systems/${encodeURIComponent(s.id)}/audit`, { method: "POST" });
-            await loadData();
-          });
-          actWrap.appendChild(auditBtn);
-
-          const riskRow = document.createElement("div");
-          riskRow.className = "risk-row";
-          const riskSel = document.createElement("select");
-          for (const lvl of ["minimal", "limited", "high", "unacceptable", "unknown"]) {
-            const opt = document.createElement("option");
-            opt.value = lvl;
-            opt.textContent = lvl;
-            if (lvl === s.risk_level) opt.selected = true;
-            riskSel.appendChild(opt);
-          }
-          const riskBtn = document.createElement("button");
-          riskBtn.type = "button";
-          riskBtn.className = "small";
-          riskBtn.textContent = "Set";
-          riskBtn.addEventListener("click", async () => {
-            const q = new URLSearchParams({ risk: riskSel.value, category: riskSel.value });
-            await fetch(`/systems/${encodeURIComponent(s.id)}/risk?${q.toString()}`, {
-              method: "PATCH",
-            });
-            await loadData();
-          });
-          riskRow.appendChild(riskSel);
-          riskRow.appendChild(riskBtn);
-          actWrap.appendChild(riskRow);
-
-          actTd.appendChild(actWrap);
-          tr.appendChild(actTd);
-          els.body.appendChild(tr);
-        }
-      }
-
-      document.getElementById("btn-refresh").addEventListener("click", loadData);
-      els.filterShadow.addEventListener("change", loadData);
-      els.filterStatus.addEventListener("change", loadData);
-      document.getElementById("btn-close-output").addEventListener("click", () => {
-        els.outputCard.hidden = true;
-      });
-
-      document.getElementById("btn-pulse").addEventListener("click", async () => {
-        const res = await fetch("/pulse", { method: "POST" });
-        const report = await res.json();
-        showOutput("Continuous Discovery Pulse Report", report);
-        await loadData();
-      });
-
-      document.getElementById("btn-export").addEventListener("click", async () => {
-        const res = await fetch("/audit/export");
-        const data = await res.json();
-        showOutput("Audit-Ready JSON Export", data);
-      });
-
-      document.getElementById("register-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const modelsRaw = document.getElementById("f-models").value.trim();
-        const payload = {
-          name: document.getElementById("f-name").value.trim(),
-          owner: document.getElementById("f-owner").value.trim() || null,
-          vendor: document.getElementById("f-vendor").value.trim() || null,
-          department: document.getElementById("f-department").value.trim() || null,
-          models_used: modelsRaw ? modelsRaw.split(",").map((m) => m.trim()).filter(Boolean) : [],
-          risk_level: document.getElementById("f-risk").value,
-          is_shadow: document.getElementById("f-shadow").checked,
-          is_embedded: document.getElementById("f-embedded").checked,
-        };
-        const res = await fetch("/systems", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) {
-          const err = await res.json();
-          els.formStatus.textContent = err.detail || "Failed to register system.";
-          return;
-        }
-        const saved = await res.json();
-        els.formStatus.textContent = `Saved: ${saved.name}`;
-        e.target.reset();
-        await loadData();
-      });
-
-      loadData();
-    </script>
+    <script src="/app.js"></script>
   </body>
 </html>

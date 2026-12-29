@@ -1,0 +1,41 @@
+services:
+  inventorypulse:
+    build: .
+    container_name: inventorypulse-ai
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOST: 0.0.0.0
+      DB_PATH: /app/data/inventorypulse.db
+      SEED_DEMO: "${SEED_DEMO:-true}"
+      # Set ENABLE_AUTH=true before exposing externally (see futureroadmap.md)
+      ENABLE_AUTH: "${ENABLE_AUTH:-false}"
+      ADMIN_PASSCODE: "${ADMIN_PASSCODE:-}"
+      GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
+      GITHUB_REPO: "${GITHUB_REPO:-}"
+      GITHUB_BRANCH: "${GITHUB_BRANCH:-main}"
+    volumes:
+      - ./data:/app/data
+
+  # Optional standalone PostgreSQL reference database profile
+  # Usage: docker compose --profile postgres up -d
+  postgres:
+    profiles: ["postgres"]
+    image: postgres:16-alpine
+    container_name: inventorypulse-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: inventorypulse
+      POSTGRES_USER: inventorypulse
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-change_me_before_prod}"
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./db/migrations/postgres/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+
+volumes:
+  pg_data:
