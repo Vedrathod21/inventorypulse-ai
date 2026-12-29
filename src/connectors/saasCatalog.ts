@@ -284,3 +284,196 @@ export async function probeConfiguredSaasApis(
 
   return results;
 }
+
+export interface LiveSaasDiscoveryResult {
+  connector: "saas_api_live";
+  configured_providers: string[];
+  statuses: LiveSaasProbeStatus[];
+  systems_found: AISystem[];
+  scanned_at: string;
+}
+
+export async function discoverLiveSaasFromApis(
+  fetchImpl: typeof fetch = fetch,
+): Promise<LiveSaasDiscoveryResult> {
+  const statuses: LiveSaasProbeStatus[] = [];
+  const configuredProviders: string[] = [];
+  const systemsFound: AISystem[] = [];
+
+  const slackToken = process.env.SLACK_BOT_TOKEN?.trim();
+  if (!slackToken) {
+    statuses.push({
+      provider: "Slack",
+      configured: false,
+      connected: false,
+      detail: "SLACK_BOT_TOKEN not set.",
+    });
+  } else {
+    configuredProviders.push("Slack");
+    try {
+      const authRes = await fetchImpl("https://slack.com/api/auth.test", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${slackToken}` },
+        signal: AbortSignal.timeout(7_000),
+      });
+      const authJson = (await authRes.json()) as { ok?: boolean; team?: string; error?: string };
+      if (!authRes.ok || !authJson.ok) {
+        statuses.push({
+          provider: "Slack",
+          configured: true,
+          connected: false,
+          detail: `Auth failed: ${authJson.error ?? authRes.status}`,
+        });
+      } else {
+        const evidence = [`slack_workspace:${authJson.team ?? "connected"}`];
+        try {
+          const intRes = await fetchImpl("https://slack.com/api/team.integrationLogs?count=50", {
+            headers: { Authorization: `Bearer ${slackToken}` },
+            signal: AbortSignal.timeout(7_000),
+          });
+          if (intRes.ok) {
+            const intJson = (await intRes.json()) as {
+              ok?: boolean;
+              logs?: Array<{ app_type?: string; service_type?: string }>;
+            };
+            if (intJson.ok && Array.isArray(intJson.logs)) {
+              const aiApps = Array.from(
+                new Set(
+                  intJson.logs
+                    .map((l) => l.app_type || l.service_type || "")
+                    .filter((name) => /\b(ai|gpt|claude|gemini|copilot|bot|llm|openai)\b/i.test(name)),
+                ),
+              ).slice(0, 8);
+              if (aiApps.length > 0) {
+                evidence.push(`slack_ai_integrations:${aiApps.join(", ")}`);
+              }
+            }
+          }
+        } catch {
+          // Optional scope team:read may not be enabled; workspace auth already succeeded
+        }
+        statuses.push({
+          provider: "Slack",
+          configured: true,
+          connected: true,
+          detail: `Connected to Slack workspace '${authJson.team ?? "unknown"}'.`,
+        });
+        systemsFound.push(
+          createAISystem({
+            name: "Slack AI",
+            description: `Live Slack workspace discovery for '${authJson.team ?? "workspace"}'.`,
+            vendor: "Slack / Salesforce",
+            purpose: "Channel recap, thread summarization, and Slack workspace AI integrations",
+            data_categories: ["internal_messaging"],
+            discovery_source: DiscoverySource.SAAS_SCAN,
+            is_embedded: true,
+            is_shadow: false,
+            status: SystemStatus.DISCOVERED,
+            risk_level: RiskLevel.LIMITED,
+            eu_ai_act_category: "limited",
+            evidence,
+            tags: ["slack_live", "embedded-ai"],
+            metadata: { connector: "slack_live", workspace: authJson.team ?? null },
+          }),
+        );
+      }
+    } catch (err) {
+      statuses.push({
+        provider: "Slack",
+        configured: true,
+        connected: false,
+        detail: err instanceof Error ? err.message : "Network error",
+      });
+    }
+  }
+
+  const notionToken = process.env.NOTION_TOKEN?.trim();
+  if (!notionToken) {
+    statuses.push({
+      provider: "Notion",
+      configured: false,
+      connected: false,
+      detail: "NOTION_TOKEN not set.",
+    });
+  } else {
+    configuredProviders.push("Notion");
+    try {
+      const meRes = await fetchImpl("https://api.notion.com/v1/users/me", {
+        headers: {
+          Authorization: `Bearer ${notionToken}`,
+          "Notion-Version": "2022-06-28",
+        },
+        signal: AbortSignal.timeout(7_000),
+      });
+      const meJson = (await meRes.json()) as { name?: string; message?: string };
+      if (!meRes.ok) {
+        statuses.push({
+          provider: "Notion",
+          configured: true,
+          connected: false,
+          detail: `Auth failed: ${meJson.message ?? meRes.status}`,
+        });
+      } else {
+        const evidence = [`notion_integration:${meJson.name ?? "connected"}`];
+        try {
+          const searchRes = await fetchImpl("https://api.notion.com/v1/search", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${notionToken}`,
+              "Notion-Version": "2022-06-28",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ page_size: 10 }),
+            signal: AbortSignal.timeout(7_000),
+          });
+          if (searchRes.ok) {
+            const sJson = (await searchRes.json()) as { results?: Array<{ object?: string }> };
+            evidence.push(`accessible_objects:${sJson.results?.length ?? 0}`);
+          }
+        } catch {
+          // Optional search failure does not invalidate authenticated workspace connection
+        }
+        statuses.push({
+          provider: "Notion",
+          configured: true,
+          connected: true,
+          detail: `Connected to Notion integration '${meJson.name ?? "bot"}'.`,
+        });
+        systemsFound.push(
+          createAISystem({
+            name: "Notion AI",
+            description: `Live Notion workspace discovery via integration '${meJson.name ?? "bot"}'.`,
+            vendor: "Notion",
+            purpose: "Document drafting, workspace Q&A, and knowledge summarization",
+            data_categories: ["internal_docs", "knowledge_base"],
+            discovery_source: DiscoverySource.SAAS_SCAN,
+            is_embedded: true,
+            is_shadow: false,
+            status: SystemStatus.DISCOVERED,
+            risk_level: RiskLevel.LIMITED,
+            eu_ai_act_category: "limited",
+            evidence,
+            tags: ["notion_live", "embedded-ai"],
+            metadata: { connector: "notion_live", integration: meJson.name ?? null },
+          }),
+        );
+      }
+    } catch (err) {
+      statuses.push({
+        provider: "Notion",
+        configured: true,
+        connected: false,
+        detail: err instanceof Error ? err.message : "Network error",
+      });
+    }
+  }
+
+  return {
+    connector: "saas_api_live",
+    configured_providers: configuredProviders,
+    statuses,
+    systems_found: systemsFound,
+    scanned_at: new Date().toISOString(),
+  };
+}
+

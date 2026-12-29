@@ -481,10 +481,17 @@
                   <div class="panel-header">
                     <div>
                       <h2 class="panel-title">Run Discovery Pulse</h2>
-                      <p class="panel-sub">Executes selected simulated adapters and merges duplicates by name.</p>
+                      <p class="panel-sub">Execute live workspace/configured connectors or demo adapters, merging duplicates by name.</p>
                     </div>
                   </div>
                   <div class="panel-body">
+                    <div class="field" style="margin-bottom: 12px;">
+                      <label for="pulse-mode">Execution mode</label>
+                      <select id="pulse-mode" class="select">
+                        <option value="live" selected>Live Connectors (Local Code + Configured GitHub / SaaS / Telemetry)</option>
+                        <option value="demo">Demo Adapters (Simulated)</option>
+                      </select>
+                    </div>
                     <div class="form-grid" style="margin-bottom: 16px;">
                       <label class="check-inline">
                         <input id="pulse-inc-code" type="checkbox" checked />
@@ -500,6 +507,7 @@
                       </label>
                     </div>
                     <button id="btn-run-custom-pulse" type="button" class="btn btn-primary">Run Selected Pulse</button>
+                    <div id="pulse-mode-status" class="notice-line mono" style="margin-top: 10px;"></div>
                   </div>
                 </section>
 
@@ -773,6 +781,8 @@
                   <p id="db-status-sub" class="panel-sub">Checking active persistence engine and PostgreSQL configuration…</p>
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" class="btn btn-sm" id="btn-sqlite-backup">Backup SQLite (.db)</button>
+                  <button type="button" class="btn btn-sm" id="btn-pg-dump">Download Postgres .sql Dump</button>
                   <button type="button" class="btn btn-sm" id="btn-pg-verify">Verify PostgreSQL</button>
                   <button type="button" class="btn btn-primary btn-sm" id="btn-pg-sync">Sync SQLite → PostgreSQL</button>
                 </div>

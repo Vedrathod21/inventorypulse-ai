@@ -528,3 +528,205 @@ export async function syncSqliteToPostgres(sqliteDb: InventoryDatabase): Promise
     await pool.end();
   }
 }
+
+function sqlText(val: unknown): string {
+  if (val === null || val === undefined) return "NULL";
+  const cleaned = String(val).replace(/\0/g, "").replace(/'/g, "''");
+  return `'${cleaned}'`;
+}
+
+function sqlBool(val: unknown): string {
+  return Number(val) === 1 || val === true ? "TRUE" : "FALSE";
+}
+
+function sqlInt(val: unknown, nullable = false, fallback = 0): string {
+  if ((val === null || val === undefined) && nullable) return "NULL";
+  const n = Number(val);
+  return Number.isFinite(n) ? String(Math.trunc(n)) : String(fallback);
+}
+
+function sqlJsonb(val: unknown, fallback: unknown): string {
+  const parsed = parseJsonSafe(val, fallback);
+  return `${sqlText(JSON.stringify(parsed))}::jsonb`;
+}
+
+export function generatePostgresSqlDump(sqliteDb: InventoryDatabase): string {
+  const lines: string[] = [
+    "-- InventoryPulse AI · Portable PostgreSQL Schema + Data Dump",
+    `-- Generated at: ${new Date().toISOString()}`,
+    "SET standard_conforming_strings = on;",
+    "",
+  ];
+
+  if (fs.existsSync(REFERENCE_SQL_PATH)) {
+    lines.push(fs.readFileSync(REFERENCE_SQL_PATH, "utf8").trim());
+    lines.push("");
+  }
+
+  lines.push("BEGIN;");
+  lines.push("");
+
+  const systems = sqliteDb.sqlite.prepare("SELECT * FROM ai_systems").all() as Array<Record<string, unknown>>;
+  for (const r of systems) {
+    lines.push(
+      `INSERT INTO ai_systems (id, name, name_lower, description, owner, department, vendor, version, risk_level, status, discovery_source, is_shadow, is_embedded, eu_ai_act_category, purpose, data_categories_json, endpoints_json, models_used_json, first_discovered, last_seen, last_audited, evidence_json, tags_json, compliance_notes, metadata_json) VALUES (${[
+        sqlText(r.id), sqlText(r.name), sqlText(r.name_lower), sqlText(r.description ?? null),
+        sqlText(r.owner ?? null), sqlText(r.department ?? null), sqlText(r.vendor ?? null), sqlText(r.version ?? null),
+        sqlText(r.risk_level), sqlText(r.status), sqlText(r.discovery_source),
+        sqlBool(r.is_shadow), sqlBool(r.is_embedded), sqlText(r.eu_ai_act_category ?? null), sqlText(r.purpose ?? null),
+        sqlJsonb(r.data_categories_json, []), sqlJsonb(r.endpoints_json, []), sqlJsonb(r.models_used_json, []),
+        sqlText(r.first_discovered), sqlText(r.last_seen), sqlText(r.last_audited ?? null),
+        sqlJsonb(r.evidence_json, []), sqlJsonb(r.tags_json, []), sqlText(r.compliance_notes ?? null),
+        sqlJsonb(r.metadata_json, {}),
+      ].join(", ")}) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, owner = EXCLUDED.owner, department = EXCLUDED.department, vendor = EXCLUDED.vendor, risk_level = EXCLUDED.risk_level, status = EXCLUDED.status, is_shadow = EXCLUDED.is_shadow, last_seen = EXCLUDED.last_seen, last_audited = EXCLUDED.last_audited, metadata_json = EXCLUDED.metadata_json;`,
+    );
+  }
+
+  const pulses = sqliteDb.sqlite.prepare("SELECT * FROM pulse_reports").all() as Array<Record<string, unknown>>;
+  for (const r of pulses) {
+    lines.push(
+      `INSERT INTO pulse_reports (pulse_id, run_at, inventory_health, new_shadow_systems, updated_systems, payload_json) VALUES (${[
+        sqlText(r.pulse_id), sqlText(r.run_at), sqlText(r.inventory_health),
+        sqlInt(r.new_shadow_systems), sqlInt(r.updated_systems), sqlJsonb(r.payload_json, {}),
+      ].join(", ")}) ON CONFLICT (pulse_id) DO NOTHING;`,
+    );
+  }
+
+  const runs = sqliteDb.sqlite.prepare("SELECT * FROM connector_runs").all() as Array<Record<string, unknown>>;
+  for (const r of runs) {
+    lines.push(
+      `INSERT INTO connector_runs (connector_id, last_run_at) VALUES (${sqlText(r.connector_id)}, ${sqlText(r.last_run_at)}) ON CONFLICT (connector_id) DO UPDATE SET last_run_at = EXCLUDED.last_run_at;`,
+    );
+  }
+
+  const vendors = sqliteDb.sqlite.prepare("SELECT * FROM vendors").all() as Array<Record<string, unknown>>;
+  for (const r of vendors) {
+    lines.push(
+      `INSERT INTO vendors (id, name, name_lower, ai_provider_type, approval_status, risk_tier, dpa_status, training_opt_out, security_notes, last_reviewed, next_review_due, updated_at) VALUES (${[
+        sqlText(r.id), sqlText(r.name), sqlText(r.name_lower), sqlText(r.ai_provider_type),
+        sqlText(r.approval_status), sqlText(r.risk_tier), sqlText(r.dpa_status), sqlText(r.training_opt_out),
+        sqlText(r.security_notes ?? null), sqlText(r.last_reviewed ?? null), sqlText(r.next_review_due ?? null), sqlText(r.updated_at),
+      ].join(", ")}) ON CONFLICT (id) DO UPDATE SET approval_status = EXCLUDED.approval_status, risk_tier = EXCLUDED.risk_tier, dpa_status = EXCLUDED.dpa_status, updated_at = EXCLUDED.updated_at;`,
+    );
+  }
+
+  const incidents = sqliteDb.sqlite.prepare("SELECT * FROM incidents").all() as Array<Record<string, unknown>>;
+  for (const r of incidents) {
+    lines.push(
+      `INSERT INTO incidents (id, title, category, severity, status, affected_system_ids_json, affected_system_names_json, source, description, remediation_plan, reporter, created_at, updated_at, timeline_json) VALUES (${[
+        sqlText(r.id), sqlText(r.title), sqlText(r.category), sqlText(r.severity), sqlText(r.status),
+        sqlJsonb(r.affected_system_ids_json, []), sqlJsonb(r.affected_system_names_json, []),
+        sqlText(r.source ?? "manual_registration"), sqlText(r.description), sqlText(r.remediation_plan ?? null),
+        sqlText(r.reporter), sqlText(r.created_at), sqlText(r.updated_at), sqlJsonb(r.timeline_json, []),
+      ].join(", ")}) ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, remediation_plan = EXCLUDED.remediation_plan, updated_at = EXCLUDED.updated_at, timeline_json = EXCLUDED.timeline_json;`,
+    );
+  }
+
+  const decisions = sqliteDb.sqlite.prepare("SELECT * FROM governance_decisions").all() as Array<Record<string, unknown>>;
+  for (const r of decisions) {
+    lines.push(
+      `INSERT INTO governance_decisions (id, system_id, system_name, decision, reviewer, rationale, review_due, decided_at) VALUES (${[
+        sqlText(r.id), sqlText(r.system_id), sqlText(r.system_name), sqlText(r.decision),
+        sqlText(r.reviewer), sqlText(r.rationale), sqlText(r.review_due ?? null), sqlText(r.decided_at),
+      ].join(", ")}) ON CONFLICT (id) DO NOTHING;`,
+    );
+  }
+
+  const logs = sqliteDb.sqlite.prepare("SELECT * FROM audit_log").all() as Array<Record<string, unknown>>;
+  for (const r of logs) {
+    lines.push(
+      `INSERT INTO audit_log (id, timestamp, actor, action, entity_type, entity_id, entity_name, summary) VALUES (${[
+        sqlText(r.id), sqlText(r.timestamp), sqlText(r.actor), sqlText(r.action),
+        sqlText(r.entity_type), sqlText(r.entity_id ?? null), sqlText(r.entity_name ?? null), sqlText(r.summary),
+      ].join(", ")}) ON CONFLICT (id) DO NOTHING;`,
+    );
+  }
+
+  const pols = sqliteDb.sqlite.prepare("SELECT * FROM governance_policies").all() as Array<Record<string, unknown>>;
+  for (const r of pols) {
+    lines.push(
+      `INSERT INTO governance_policies (id, code, title, description, rule_type, severity, enabled, threshold_days, updated_at) VALUES (${[
+        sqlText(r.id), sqlText(r.code), sqlText(r.title), sqlText(r.description),
+        sqlText(r.rule_type), sqlText(r.severity), sqlBool(r.enabled), sqlInt(r.threshold_days, true), sqlText(r.updated_at),
+      ].join(", ")}) ON CONFLICT (id) DO UPDATE SET enabled = EXCLUDED.enabled, severity = EXCLUDED.severity, threshold_days = EXCLUDED.threshold_days, updated_at = EXCLUDED.updated_at;`,
+    );
+  }
+
+  const scheds = sqliteDb.sqlite.prepare("SELECT * FROM scan_schedule").all() as Array<Record<string, unknown>>;
+  for (const r of scheds) {
+    lines.push(
+      `INSERT INTO scan_schedule (id, enabled, frequency_minutes, include_code, include_saas, include_api, stale_audit_days, last_run_at, last_status, last_error, next_run_at, retry_count, updated_at) VALUES (${[
+        sqlText(r.id), sqlBool(r.enabled), sqlInt(r.frequency_minutes, false, 60),
+        sqlBool(r.include_code), sqlBool(r.include_saas), sqlBool(r.include_api),
+        sqlInt(r.stale_audit_days, false, 90), sqlText(r.last_run_at ?? null), sqlText(r.last_status ?? "idle"),
+        sqlText(r.last_error ?? null), sqlText(r.next_run_at ?? null), sqlInt(r.retry_count, false, 0), sqlText(r.updated_at),
+      ].join(", ")}) ON CONFLICT (id) DO UPDATE SET enabled = EXCLUDED.enabled, frequency_minutes = EXCLUDED.frequency_minutes, updated_at = EXCLUDED.updated_at;`,
+    );
+  }
+
+  const alerts = sqliteDb.sqlite.prepare("SELECT * FROM monitoring_alerts").all() as Array<Record<string, unknown>>;
+  for (const r of alerts) {
+    lines.push(
+      `INSERT INTO monitoring_alerts (id, alert_key, category, severity, title, detail, status, affected_count, created_at, updated_at) VALUES (${[
+        sqlText(r.id), sqlText(r.alert_key), sqlText(r.category), sqlText(r.severity),
+        sqlText(r.title), sqlText(r.detail), sqlText(r.status), sqlInt(r.affected_count), sqlText(r.created_at), sqlText(r.updated_at),
+      ].join(", ")}) ON CONFLICT (alert_key) DO UPDATE SET status = EXCLUDED.status, affected_count = EXCLUDED.affected_count, updated_at = EXCLUDED.updated_at;`,
+    );
+  }
+
+  const historyRows = sqliteDb.sqlite.prepare("SELECT * FROM system_change_history").all() as Array<Record<string, unknown>>;
+  for (const r of historyRows) {
+    lines.push(
+      `INSERT INTO system_change_history (id, system_id, system_name, change_type, actor, summary, changes_json, changed_at) VALUES (${[
+        sqlText(r.id), sqlText(r.system_id), sqlText(r.system_name), sqlText(r.change_type),
+        sqlText(r.actor), sqlText(r.summary), sqlJsonb(r.changes_json, {}), sqlText(r.changed_at),
+      ].join(", ")}) ON CONFLICT (id) DO NOTHING;`,
+    );
+  }
+
+  const exportRows = sqliteDb.sqlite.prepare("SELECT * FROM export_history").all() as Array<Record<string, unknown>>;
+  for (const r of exportRows) {
+    lines.push(
+      `INSERT INTO export_history (id, format, report_version, actor, record_count, filter_summary, checksum_sha256, exported_at) VALUES (${[
+        sqlText(r.id), sqlText(r.format), sqlText(r.report_version), sqlText(r.actor),
+        sqlInt(r.record_count), sqlText(r.filter_summary ?? null), sqlText(r.checksum_sha256), sqlText(r.exported_at),
+      ].join(", ")}) ON CONFLICT (id) DO NOTHING;`,
+    );
+  }
+
+  const qRows = sqliteDb.sqlite.prepare("SELECT * FROM compliance_assessments").all() as Array<Record<string, unknown>>;
+  for (const r of qRows) {
+    lines.push(
+      `INSERT INTO compliance_assessments (id, framework_id, question_id, question_text, response, owner, evidence_note, updated_by, updated_at) VALUES (${[
+        sqlText(r.id), sqlText(r.framework_id), sqlText(r.question_id), sqlText(r.question_text),
+        sqlText(r.response), sqlText(r.owner ?? null), sqlText(r.evidence_note ?? null), sqlText(r.updated_by), sqlText(r.updated_at),
+      ].join(", ")}) ON CONFLICT (framework_id, question_id) DO UPDATE SET response = EXCLUDED.response, owner = EXCLUDED.owner, evidence_note = EXCLUDED.evidence_note, updated_at = EXCLUDED.updated_at;`,
+    );
+  }
+
+  const evRows = sqliteDb.sqlite.prepare("SELECT * FROM evidence_attachments").all() as Array<Record<string, unknown>>;
+  for (const r of evRows) {
+    lines.push(
+      `INSERT INTO evidence_attachments (id, entity_type, entity_id, title, reference_type, reference_value, notes, added_by, created_at) VALUES (${[
+        sqlText(r.id), sqlText(r.entity_type), sqlText(r.entity_id), sqlText(r.title),
+        sqlText(r.reference_type), sqlText(r.reference_value), sqlText(r.notes ?? null), sqlText(r.added_by), sqlText(r.created_at),
+      ].join(", ")}) ON CONFLICT (id) DO NOTHING;`,
+    );
+  }
+
+  const orgRows = sqliteDb.sqlite.prepare("SELECT * FROM organization_settings").all() as Array<Record<string, unknown>>;
+  for (const r of orgRows) {
+    lines.push(
+      `INSERT INTO organization_settings (id, organization_name, default_framework_id, default_review_days, audit_retention_days, ai_officer_contact, environment_label, updated_by, updated_at) VALUES (${[
+        sqlText(r.id), sqlText(r.organization_name), sqlText(r.default_framework_id),
+        sqlInt(r.default_review_days, false, 90), sqlInt(r.audit_retention_days, false, 365),
+        sqlText(r.ai_officer_contact ?? null), sqlText(r.environment_label ?? "development"), sqlText(r.updated_by ?? "system"), sqlText(r.updated_at),
+      ].join(", ")}) ON CONFLICT (id) DO UPDATE SET organization_name = EXCLUDED.organization_name, default_framework_id = EXCLUDED.default_framework_id, default_review_days = EXCLUDED.default_review_days, audit_retention_days = EXCLUDED.audit_retention_days, ai_officer_contact = EXCLUDED.ai_officer_contact, environment_label = EXCLUDED.environment_label, updated_at = EXCLUDED.updated_at;`,
+    );
+  }
+
+  lines.push("");
+  lines.push("COMMIT;");
+  lines.push("");
+  return lines.join("\n");
+}

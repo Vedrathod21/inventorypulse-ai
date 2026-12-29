@@ -1,5 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -25,9 +27,11 @@ import {
   runLiveGitHubScan,
 } from "./src/connectors/github.js";
 import { analyzeTelemetryLogs } from "./src/connectors/apiTelemetry.js";
+import { getConnectorDiagnostics, runLiveConnectorPulse } from "./src/connectors/livePulse.js";
 import { runLiveLocalCodeScan } from "./src/connectors/localCode.js";
 import { analyzeSaasCatalog, probeConfiguredSaasApis } from "./src/connectors/saasCatalog.js";
 import {
+  generatePostgresSqlDump,
   getPostgresStatus,
   PostgresNotConfiguredError,
   syncSqliteToPostgres,
@@ -163,16 +167,33 @@ function syncLiveAlerts() {
   return scheduler.syncAlerts({ systems, vendors, incidents, violations });
 }
 
-function executeScheduledScan(actor = "Background Scheduler") {
+async function executeScheduledScan(
+  actor = "Background Scheduler",
+  mode: "live" | "demo" = process.env.LIVE_SCHEDULER === "true" ? "live" : "demo",
+) {
   const sched = scheduler.getSchedule();
-  const report = service.runContinuousPulse({
-    include_code: sched.include_code,
-    include_saas: sched.include_saas,
-    include_api: sched.include_api,
-  });
-  if (sched.include_code) governance.recordConnectorRun("code_scan");
-  if (sched.include_saas) governance.recordConnectorRun("saas_scan");
-  if (sched.include_api) governance.recordConnectorRun("api_telemetry");
+  let report;
+  let streams;
+  if (mode === "live") {
+    const liveRes = await runLiveConnectorPulse({
+      service,
+      governance,
+      include_code: sched.include_code,
+      include_saas: sched.include_saas,
+      include_api: sched.include_api,
+    });
+    report = liveRes.report;
+    streams = liveRes.streams;
+  } else {
+    report = service.runContinuousPulse({
+      include_code: sched.include_code,
+      include_saas: sched.include_saas,
+      include_api: sched.include_api,
+    });
+    if (sched.include_code) governance.recordConnectorRun("code_scan");
+    if (sched.include_saas) governance.recordConnectorRun("saas_scan");
+    if (sched.include_api) governance.recordConnectorRun("api_telemetry");
+  }
   const alerts = syncLiveAlerts();
   scheduler.recordRunResult("ok");
   governance.recordAudit({
@@ -181,13 +202,17 @@ function executeScheduledScan(actor = "Background Scheduler") {
     entity_type: "discovery",
     entity_id: report.pulse_id,
     entity_name: "Scheduled Pulse",
-    summary: `Pulse finished: ${report.new_shadow_systems} new, ${report.updated_systems} merged, ${alerts.length} active alert(s).`,
+    summary: `Pulse (${mode}) finished: ${report.new_shadow_systems} new, ${report.updated_systems} merged, ${alerts.length} active alert(s).`,
   });
-  return { report, alerts_count: alerts.length };
+  return { mode, report, streams, alerts_count: alerts.length };
 }
 
 scheduler.attachRunner(() => {
-  executeScheduledScan("Background Scheduler");
+  void executeScheduledScan("Background Scheduler").catch((err) => {
+    logEvent("error", "scheduled_scan_failed", {
+      error: err instanceof Error ? err.message : "unknown",
+    });
+  });
 });
 
 function parseBooleanParam(value: unknown, defaultValue: boolean): boolean {
@@ -635,6 +660,57 @@ app.post("/db/postgres/sync", requireAuth, requireRole("admin"), async (req: Req
   }
 });
 
+app.get("/db/sqlite/backup/download", requireAuth, requireRole("admin", "governor", "auditor"), (req: Request, res: Response) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ip-sqlite-backup-"));
+  const backupFile = path.join(tmpDir, "inventorypulse-backup.db");
+  try {
+    db.createBackupSnapshot(backupFile);
+    const buffer = fs.readFileSync(backupFile);
+    const checksum = createHash("sha256").update(buffer).digest("hex");
+    governance.recordExport({
+      format: "sqlite_backup",
+      report_version: "2.6.0",
+      actor: getActor(req),
+      record_count: service.listSystems().length,
+      filter_summary: "vacuum_into_snapshot",
+      checksum_sha256: checksum,
+    });
+    res.setHeader("X-Export-SHA256", checksum);
+    res.setHeader("Content-Type", "application/octet-stream");
+    res.setHeader("Content-Disposition", 'attachment; filename="inventorypulse-backup.db"');
+    res.send(buffer);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "SQLite backup snapshot failed.";
+    logEvent("error", "sqlite_backup_failed", { error: msg });
+    res.status(500).json({ detail: "Failed to generate SQLite backup snapshot." });
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+app.get("/db/postgres/dump.sql", requireAuth, requireRole("admin", "governor", "auditor"), (req: Request, res: Response) => {
+  try {
+    const sqlDump = generatePostgresSqlDump(db);
+    const checksum = createHash("sha256").update(sqlDump).digest("hex");
+    governance.recordExport({
+      format: "postgres_sql",
+      report_version: "2.6.0",
+      actor: getActor(req),
+      record_count: service.listSystems().length,
+      filter_summary: "full_15_table_sql_dump",
+      checksum_sha256: checksum,
+    });
+    res.setHeader("X-Export-SHA256", checksum);
+    res.setHeader("Content-Type", "application/sql; charset=utf-8");
+    res.setHeader("Content-Disposition", 'attachment; filename="inventorypulse-postgres-dump.sql"');
+    res.send(sqlDump);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "PostgreSQL SQL dump failed.";
+    logEvent("error", "postgres_sql_dump_failed", { error: msg });
+    res.status(500).json({ detail: "Failed to generate PostgreSQL SQL dump." });
+  }
+});
+
 app.post("/systems", requireAuth, requireRole("admin", "governor"), (req: Request, res: Response) => {
   const body = req.body as Record<string, unknown> | undefined;
   if (!body || typeof body.name !== "string" || !body.name.trim()) {
@@ -1051,11 +1127,38 @@ app.get("/systems/:system_id/history", requireAuth, (req: Request, res: Response
   res.json(governance.listSystemHistory(system.id, limit));
 });
 
-app.post("/pulse", requireAuth, requireRole("admin", "governor"), (req: Request, res: Response) => {
+app.post("/pulse", requireAuth, requireRole("admin", "governor"), async (req: Request, res: Response) => {
   const body = req.body as Record<string, unknown> | undefined;
   const incCode = parseBooleanParam(req.query.include_code ?? body?.include_code, true);
   const incSaas = parseBooleanParam(req.query.include_saas ?? body?.include_saas, true);
   const incApi = parseBooleanParam(req.query.include_api ?? body?.include_api, true);
+  const rawMode = String(req.query.mode ?? body?.mode ?? "demo").trim().toLowerCase();
+  const mode = rawMode === "live" ? "live" : "demo";
+
+  if (mode === "live") {
+    const liveRes = await runLiveConnectorPulse({
+      service,
+      governance,
+      include_code: incCode,
+      include_saas: incSaas,
+      include_api: incApi,
+    });
+    governance.recordAudit({
+      actor: getActor(req),
+      action: "live_pulse_executed",
+      entity_type: "discovery",
+      entity_id: liveRes.report.pulse_id,
+      entity_name: "Live Discovery Pulse",
+      summary: `Live pulse [${liveRes.streams.map((s) => `${s.stream}:${s.status}`).join(", ")}]: ${liveRes.report.new_shadow_systems} new, ${liveRes.report.updated_systems} merged.`,
+    });
+    res.json({
+      ...liveRes.report,
+      mode: "live",
+      streams: liveRes.streams,
+    });
+    return;
+  }
+
   const report = service.runContinuousPulse({
     include_code: incCode,
     include_saas: incSaas,
@@ -1116,6 +1219,10 @@ app.post("/discovery/ingest", requireAuth, requireRole("admin", "governor"), (re
 
 app.get("/connectors", requireAuth, (_req: Request, res: Response) => {
   res.json(governance.getConnectors());
+});
+
+app.get("/connectors/diagnostics", requireAuth, (_req: Request, res: Response) => {
+  res.json(getConnectorDiagnostics());
 });
 
 app.post("/connectors/github/scan", requireAuth, requireRole("admin", "governor"), async (req: Request, res: Response) => {
@@ -1398,8 +1505,11 @@ app.post("/scheduler", requireAuth, requireRole("admin", "governor"), (req: Requ
   res.json(updated);
 });
 
-app.post("/scheduler/run-now", requireAuth, requireRole("admin", "governor"), (req: Request, res: Response) => {
-  const result = executeScheduledScan(getActor(req));
+app.post("/scheduler/run-now", requireAuth, requireRole("admin", "governor"), async (req: Request, res: Response) => {
+  const body = req.body as Record<string, unknown> | undefined;
+  const rawMode = String(req.query.mode ?? body?.mode ?? "").trim().toLowerCase();
+  const mode = rawMode === "live" ? "live" : rawMode === "demo" ? "demo" : undefined;
+  const result = await executeScheduledScan(getActor(req), mode);
   res.json({
     schedule: scheduler.getSchedule(),
     ...result,
@@ -2069,7 +2179,11 @@ export function resetService(): InventoryPulseService {
   policies = new PolicyEngine(db);
   scheduler = new MonitoringScheduler(db);
   scheduler.attachRunner(() => {
-    executeScheduledScan("Background Scheduler");
+    void executeScheduledScan("Background Scheduler").catch((err) => {
+      logEvent("error", "scheduled_scan_failed", {
+        error: err instanceof Error ? err.message : "unknown",
+      });
+    });
   });
   return service;
 }
@@ -2086,7 +2200,7 @@ if (process.env.NODE_ENV !== "test") {
       storage: db.location,
       migrations_applied: db.listMigrations().length,
       auth_enabled: isAuthEnabled(),
-      version: "2.5.0",
+      version: "2.6.0",
     });
   });
 }

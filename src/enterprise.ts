@@ -573,8 +573,11 @@ export class EnterpriseGovernanceStore {
   }
 
   getConnectors(): ConnectorStatus[] {
-    const githubLive = Boolean(process.env.GITHUB_TOKEN && process.env.GITHUB_REPO);
-    const saasApisLive = Boolean(process.env.SLACK_BOT_TOKEN || process.env.NOTION_TOKEN);
+    const githubLive = Boolean(process.env.GITHUB_TOKEN?.trim() && process.env.GITHUB_REPO?.trim());
+    const slackLive = Boolean(process.env.SLACK_BOT_TOKEN?.trim());
+    const notionLive = Boolean(process.env.NOTION_TOKEN?.trim());
+    const saasAutoFile = Boolean(process.env.SAAS_CATALOG_PATH?.trim());
+    const telemetryAutoFile = Boolean(process.env.TELEMETRY_LOG_PATH?.trim());
     return [
       {
         id: "code_local_live",
@@ -584,7 +587,7 @@ export class EnterpriseGovernanceStore {
         description: "Scans actual project files and dependency manifests on disk for 16 AI SDK signatures with line-level evidence.",
         required_env: [],
         last_run_at: this.getConnectorRun("code_local_live"),
-        setup_hint: "Live now. Optionally set CODE_SCAN_ROOT to point at a specific repository directory.",
+        setup_hint: "Live now. Included automatically in Live Discovery Pulses; set CODE_SCAN_ROOT to target another repository.",
       },
       {
         id: "saas_catalog_live",
@@ -594,9 +597,9 @@ export class EnterpriseGovernanceStore {
         description: "Parses real CSV/JSON vendor exports and matches 17 known embedded-AI SaaS products automatically.",
         required_env: [],
         last_run_at: this.getConnectorRun("saas_catalog_live"),
-        setup_hint: saasApisLive
-          ? "Live import ready + Slack/Notion API credentials detected."
-          : "Live import ready. Upload/paste real CSV or JSON vendor list below.",
+        setup_hint: saasAutoFile
+          ? "Live import ready + SAAS_CATALOG_PATH configured for automated live pulses."
+          : "Live import ready. Paste/upload CSV/JSON below or set SAAS_CATALOG_PATH for automated live pulses.",
       },
       {
         id: "telemetry_log_live",
@@ -606,7 +609,9 @@ export class EnterpriseGovernanceStore {
         description: "Parses real gateway/proxy logs (JSONL, Envoy, Kong, text) to detect outbound calls to 15 AI provider endpoints.",
         required_env: [],
         last_run_at: this.getConnectorRun("telemetry_log_live"),
-        setup_hint: "Live now. Paste real outbound proxy logs or endpoint lists in the Live Workbench below.",
+        setup_hint: telemetryAutoFile
+          ? "Live import ready + TELEMETRY_LOG_PATH configured for automated live pulses."
+          : "Live now. Paste outbound proxy logs below or set TELEMETRY_LOG_PATH for automated live pulses.",
       },
       {
         id: "github_live",
@@ -621,6 +626,30 @@ export class EnterpriseGovernanceStore {
           : "Not configured: set GITHUB_TOKEN and GITHUB_REPO in server environment variables.",
       },
       {
+        id: "slack_live",
+        name: "Slack Workspace AI Discovery",
+        category: "saas",
+        mode: slackLive ? "live_ready" : "live_unconfigured",
+        description: "Connects to Slack Web API (auth.test & integrationLogs) to discover active Slack AI / bot integrations.",
+        required_env: ["SLACK_BOT_TOKEN"],
+        last_run_at: this.getConnectorRun("slack_live"),
+        setup_hint: slackLive
+          ? "Configured via SLACK_BOT_TOKEN in server environment variables."
+          : "Not configured: set SLACK_BOT_TOKEN in server environment variables.",
+      },
+      {
+        id: "notion_live",
+        name: "Notion Workspace AI Discovery",
+        category: "saas",
+        mode: notionLive ? "live_ready" : "live_unconfigured",
+        description: "Connects to Notion API (users/me & search) to verify workspace access and register Notion AI.",
+        required_env: ["NOTION_TOKEN"],
+        last_run_at: this.getConnectorRun("notion_live"),
+        setup_hint: notionLive
+          ? "Configured via NOTION_TOKEN in server environment variables."
+          : "Not configured: set NOTION_TOKEN in server environment variables.",
+      },
+      {
         id: "code_scan",
         name: "Code Scan (Demo Adapter)",
         category: "code",
@@ -628,7 +657,7 @@ export class EnterpriseGovernanceStore {
         description: "Generates representative code shadow AI findings for training and demo pulses.",
         required_env: [],
         last_run_at: this.getConnectorRun("code_scan"),
-        setup_hint: "Optional simulated demo adapter. Use Local Workspace Code Scanner or GitHub Connector for live scans.",
+        setup_hint: "Optional simulated demo adapter. Use Live Pulse mode or Local Workspace Code Scanner for real scans.",
       },
       {
         id: "saas_scan",
@@ -638,7 +667,7 @@ export class EnterpriseGovernanceStore {
         description: "Generates representative embedded SaaS AI records for training and demo pulses.",
         required_env: [],
         last_run_at: this.getConnectorRun("saas_scan"),
-        setup_hint: "Optional simulated demo adapter. Use SaaS SSO / Procurement Analyzer for real catalogs.",
+        setup_hint: "Optional simulated demo adapter. Use Live Pulse mode or SaaS SSO / Procurement Analyzer for real catalogs.",
       },
       {
         id: "api_telemetry",
@@ -648,7 +677,7 @@ export class EnterpriseGovernanceStore {
         description: "Generates representative shadow LLM traffic signals for training and demo pulses.",
         required_env: [],
         last_run_at: this.getConnectorRun("api_telemetry"),
-        setup_hint: "Optional simulated demo adapter. Use API Gateway Log Analyzer for real logs.",
+        setup_hint: "Optional simulated demo adapter. Use Live Pulse mode or API Gateway Log Analyzer for real logs.",
       },
     ];
   }

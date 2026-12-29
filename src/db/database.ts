@@ -362,6 +362,14 @@ export class InventoryDatabase {
       .all() as unknown as MigrationRecord[];
   }
 
+  createBackupSnapshot(destPath: string): void {
+    const resolved = path.resolve(destPath);
+    fs.mkdirSync(path.dirname(resolved), { recursive: true });
+    fs.rmSync(resolved, { force: true });
+    const escaped = resolved.replace(/'/g, "''");
+    this.sqlite.exec(`VACUUM INTO '${escaped}';`);
+  }
+
   close(): void {
     this.sqlite.close();
   }

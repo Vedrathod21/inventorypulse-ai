@@ -1,7 +1,7 @@
 # Integrations & Runtime Setup Guide — InventoryPulse AI
 
 **Brand:** Cloud Dynasty · *Beyond Boundaries. Beyond Time.*  
-**Version:** `2.4.0`
+**Version:** `2.6.0`
 
 This guide documents how each connector and database bridge works, which integrations operate **live** out of the box, which require **external credentials**, and which remain labeled **simulated demo adapters**.
 
@@ -11,13 +11,16 @@ This guide documents how each connector and database bridge works, which integra
 
 | Capability | Identifier | Status | Env Variables Required |
 | --- | --- | --- | --- |
+| Live Multi-Source Discovery Pulse | `POST /pulse?mode=live` | **Live** (runs local code scan + any configured SaaS/API/GitHub sources) | Optional `CODE_SCAN_ROOT`, `SAAS_CATALOG_PATH`, `TELEMETRY_LOG_PATH`, `LIVE_SCHEDULER` |
 | Local Workspace Code Scanner | `code_local_live` | **Live** (no creds needed) | Optional `CODE_SCAN_ROOT` |
-| SaaS SSO / Procurement Importer | `saas_catalog_live` | **Live** (CSV/JSON upload) | None |
-| API Gateway Telemetry Analyzer | `telemetry_log_live` | **Live** (log paste/upload) | None |
+| SaaS SSO / Procurement Importer | `saas_catalog_live` | **Live** (CSV/JSON upload or `SAAS_CATALOG_PATH`) | Optional `SAAS_CATALOG_PATH` |
+| API Gateway Telemetry Analyzer | `telemetry_log_live` | **Live** (log paste/upload or `TELEMETRY_LOG_PATH`) | Optional `TELEMETRY_LOG_PATH` |
 | GitHub Repository Manifest Scanner | `github_live` | **Live when configured** (`503` otherwise) | `GITHUB_TOKEN`, `GITHUB_REPO`, optional `GITHUB_BRANCH` |
-| Slack / Notion Workspace Probe | `saas_probe_live` | **Live when configured** | `SLACK_BOT_TOKEN` and/or `NOTION_TOKEN` |
+| Slack Workspace AI Discovery | `slack_live` | **Live when configured** | `SLACK_BOT_TOKEN` |
+| Notion Workspace AI Discovery | `notion_live` | **Live when configured** | `NOTION_TOKEN` |
+| Online SQLite Hot Backup & Postgres SQL Dump | `/db/sqlite/backup/download`, `/db/postgres/dump.sql` | **Live** (no external creds needed) | None |
 | PostgreSQL Runtime Bridge & Sync | `postgres_bridge` | **Live when configured** (`503` otherwise) | `DATABASE_URL` |
-| Default Demo Discovery Pulses | `code_scan`, `saas_scan`, `api_telemetry` | **Simulated** (training/demo only) | None |
+| Default Demo Discovery Pulses | `code_scan`, `saas_scan`, `api_telemetry` (`?mode=demo`) | **Simulated** (training/demo only) | None |
 
 ---
 
@@ -85,9 +88,14 @@ Parses Envoy, Kong, Nginx, JSONL, or plain-text outbound proxy logs to detect 15
 
 ---
 
-## 5. PostgreSQL Sync (`GET /db/status`, `POST /db/postgres/verify`, `POST /db/postgres/sync`)
+## 5. SQLite Hot Backups, SQL Dumps & PostgreSQL Sync (`GET /db/status`, `/db/sqlite/backup/download`, `/db/postgres/dump.sql`, `POST /db/postgres/verify`, `POST /db/postgres/sync`)
 
-InventoryPulse AI persists durably in **SQLite WAL** (`./data/inventorypulse.db`, **5 migrations**, **13 tables**) out of the box. To mirror or migrate into managed PostgreSQL:
+InventoryPulse AI persists durably in **SQLite WAL** (`./data/inventorypulse.db`, **6 migrations**, **15 domain tables** + auth tables) out of the box.
+
+- **Online SQLite Backup (`GET /db/sqlite/backup/download`)**: Creates a consistent `VACUUM INTO` snapshot without stopping writes and returns `X-Export-SHA256`.
+- **Portable PostgreSQL `.sql` Dump (`GET /db/postgres/dump.sql`)**: Exports `db/migrations/postgres/001_schema.sql` plus transactional `INSERT ... ON CONFLICT` statements across all **15** domain tables so you can import directly via `psql` before attaching a live connection string.
+
+To connect a live managed PostgreSQL server:
 
 1. Attach a PostgreSQL database and set:
    ```env
@@ -97,11 +105,11 @@ InventoryPulse AI persists durably in **SQLite WAL** (`./data/inventorypulse.db`
    ```bash
    curl -X POST http://127.0.0.1:3000/db/postgres/verify
    ```
-3. Run a transactional zero-loss upsert across all 13 tables (`ai_systems`, `discovery_pulses`, `vendors`, `incidents`, `governance_decisions`, `audit_log`, `governance_policies`, `scan_schedule`, `monitoring_alerts`, `system_change_history`, `export_history`, `compliance_assessments`, plus auth tables in Postgres DDL):
+3. Run a transactional zero-loss upsert across all 15 domain tables:
    ```bash
    curl -X POST http://127.0.0.1:3000/db/postgres/sync
    ```
-4. **Never leak credentials:** `GET /db/status` exposes only host, database name, and SSL boolean — never the username, password, or full DSN. `src/logger.ts` automatically redacts DSN passwords from logs.
+4. **Never leak credentials:** `GET /db/status` and `GET /connectors/diagnostics` expose only host, database name, SSL boolean, and configured flags — never usernames, passwords, or tokens. `src/logger.ts` automatically redacts DSN passwords from logs.
 
 ---
 

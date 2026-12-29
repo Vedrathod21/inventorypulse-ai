@@ -4,6 +4,16 @@
 
 All notable changes to the InventoryPulse AI platform are documented in this file.
 
+## [2.6.0] — Live Multi-Source Discovery Pulses, Slack/Notion Workspace Discovery, Online SQLite Backups & Portable PostgreSQL SQL Dumps
+
+### Added
+- **Live Pulse Orchestrator (`src/connectors/livePulse.ts`, `POST /pulse?mode=live`, `POST /scheduler/run-now?mode=live`)**: Executes real live connectors (`code_local_live`, optional `github_live`, workspace-contained `SAAS_CATALOG_PATH`, live Slack/Notion API discovery, and workspace-contained `TELEMETRY_LOG_PATH`), reports honest per-stream statuses (`ran_live`, `unconfigured`, `skipped`, `error`), and preserves explicit `mode=demo` backward compatibility (`LIVE_SCHEDULER=true` enables live mode for automatic background scans).
+- **Live Slack & Notion Workspace AI Discovery (`src/connectors/saasCatalog.ts`, `slack_live`, `notion_live`)**: Upgraded beyond auth pings (`discoverLiveSaasFromApis`) to query `auth.test` + `team.integrationLogs` (Slack) and `users/me` + `POST /v1/search` (Notion) when `SLACK_BOT_TOKEN` or `NOTION_TOKEN` are provided, surfacing discovered SaaS AI systems with evidence.
+- **Secret-Safe Connector & Storage Diagnostics (`GET /connectors/diagnostics`)**: Reports boolean readiness across SQLite WAL, PostgreSQL (`DATABASE_URL` host/db/SSL only), GitHub, Slack, Notion, `SAAS_CATALOG_PATH`, `TELEMETRY_LOG_PATH`, and `CODE_SCAN_ROOT` without ever exposing tokens or connection secrets.
+- **Consistent Online SQLite Hot Backup (`src/db/database.ts`, `GET /db/sqlite/backup/download`)**: Uses SQLite `VACUUM INTO` to stream a consistent `.db` snapshot safely alongside active WAL traffic, returning a SHA-256 checksum header (`X-Export-SHA256`) and recording export provenance.
+- **Portable 15-Table PostgreSQL `.sql` Dump (`src/db/postgres.ts`, `GET /db/postgres/dump.sql`)**: Generates an idempotent PostgreSQL DDL + transactional `INSERT ... ON CONFLICT` `.sql` migration file covering all 15 domain tables so teams can migrate into any managed PostgreSQL database before `DATABASE_URL` is attached.
+- **UI**: Added a **Live Connectors vs. Demo Adapters** execution mode selector and per-stream status feedback in **Discovery & Connectors → Run Discovery Pulse**, plus **Backup SQLite (.db)** and **Download Postgres .sql Dump** actions in **Audit & Exports**.
+
 ## [2.5.0] — Multi-Sheet Excel Exports, Executive Reports, Evidence Attachments, Org Settings & Paginated Queries
 
 ### Added

@@ -1390,6 +1390,199 @@ const tests: Array<[string, () => void | Promise<void>]> = [
       }
     },
   ],
+  [
+    "v2.6.0 live connector pulse, Slack/Notion API discovery, SQLite VACUUM INTO backup, and Postgres SQL dump",
+    async () => {
+      const fs = await import("node:fs");
+      const os = await import("node:os");
+      const path = await import("node:path");
+      const { InventoryDatabase } = await import("../src/db/database.js");
+      const { generatePostgresSqlDump } = await import("../src/db/postgres.js");
+      const { EnterpriseGovernanceStore } = await import("../src/enterprise.js");
+      const { discoverLiveSaasFromApis } = await import("../src/connectors/saasCatalog.js");
+      const { runLiveConnectorPulse } = await import("../src/connectors/livePulse.js");
+
+      // 1. Mock Slack + Notion live API discovery
+      const prevSlack = process.env.SLACK_BOT_TOKEN;
+      const prevNotion = process.env.NOTION_TOKEN;
+      const prevCatalog = process.env.SAAS_CATALOG_PATH;
+      const prevTelemetry = process.env.TELEMETRY_LOG_PATH;
+      const prevRoot = process.env.CODE_SCAN_ROOT;
+
+      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ip-v26-test-"));
+      try {
+        process.env.SLACK_BOT_TOKEN = "xoxb-test-token";
+        process.env.NOTION_TOKEN = "secret_notion_test";
+
+        const fakeFetch: typeof fetch = async (input) => {
+          const url = String(input);
+          if (url.includes("slack.com/api/auth.test")) {
+            return new Response(JSON.stringify({ ok: true, team: "Cloud Dynasty", user: "ai-gov-bot" }), { status: 200 });
+          }
+          if (url.includes("slack.com/api/team.integrationLogs")) {
+            return new Response(
+              JSON.stringify({
+                ok: true,
+                logs: [{ app_type: "Slack AI Summarizer", service_type: "bot", user_name: "ops" }],
+              }),
+              { status: 200 },
+            );
+          }
+          if (url.includes("api.notion.com/v1/users/me")) {
+            return new Response(JSON.stringify({ name: "Workspace AI Bot", bot: { workspace_name: "Dynasty Wiki" } }), { status: 200 });
+          }
+          if (url.includes("api.notion.com/v1/search")) {
+            return new Response(JSON.stringify({ results: [{ id: "pg-1" }, { id: "pg-2" }] }), { status: 200 });
+          }
+          return new Response("{}", { status: 404 });
+        };
+
+        const saasApi = await discoverLiveSaasFromApis(fakeFetch);
+        assert.equal(saasApi.systems_found.length, 2);
+        assert.ok(saasApi.systems_found.some((s) => s.name === "Slack AI"));
+        assert.ok(saasApi.systems_found.some((s) => s.name === "Notion AI"));
+
+        // 2. Contained SAAS_CATALOG_PATH + TELEMETRY_LOG_PATH + CODE_SCAN_ROOT live pulse
+        fs.writeFileSync(path.join(tmpDir, "package.json"), JSON.stringify({ dependencies: { "@google/genai": "^1.0.0" } }));
+        fs.writeFileSync(path.join(tmpDir, "sso-apps.csv"), "name,owner\nSalesforce,Sales Ops\n");
+        fs.writeFileSync(
+          path.join(tmpDir, "gateway.log"),
+          '2026-12-29 POST https://api.openai.com/v1/chat/completions model="gpt-4o" status=200\n',
+        );
+
+        process.env.CODE_SCAN_ROOT = tmpDir;
+        process.env.SAAS_CATALOG_PATH = "sso-apps.csv";
+        process.env.TELEMETRY_LOG_PATH = "gateway.log";
+
+        const dbFile = path.join(tmpDir, "live.db");
+        const localDb = new InventoryDatabase(dbFile);
+        const localRepo = new InventoryRepository(localDb);
+        const localSvc = new InventoryPulseService(localRepo);
+        const localGov = new EnterpriseGovernanceStore(localDb);
+
+        const pulseRes = await runLiveConnectorPulse({
+          service: localSvc,
+          governance: localGov,
+          fetchImpl: fakeFetch,
+        });
+        assert.equal(pulseRes.mode, "live");
+        assert.equal(pulseRes.streams.length, 3);
+        assert.ok(pulseRes.streams.every((s) => s.status === "ran_live"));
+        assert.ok(localSvc.listSystems().some((s) => s.name.includes("Salesforce")));
+        assert.ok(localSvc.listSystems().some((s) => s.name === "Slack AI"));
+        assert.ok(localSvc.listSystems().some((s) => s.name === "Notion AI"));
+
+        // 3. Online SQLite VACUUM INTO backup snapshot
+        const backupFile = path.join(tmpDir, "backup.db");
+        localDb.createBackupSnapshot(backupFile);
+        const restoredDb = new InventoryDatabase(backupFile);
+        const restoredSvc = new InventoryPulseService(new InventoryRepository(restoredDb));
+        assert.equal(restoredSvc.listSystems().length, localSvc.listSystems().length);
+        restoredDb.close();
+
+        // 4. Complete 15-table PostgreSQL .sql dump with safe quote escaping
+        localGov.getOrganizationSettings();
+        localSvc.register(createAISystem({ name: "O'Connor AI Assistant", owner: "Legal's Team" }));
+        const sqlDump = generatePostgresSqlDump(localDb);
+        assert.ok(sqlDump.includes("CREATE TABLE IF NOT EXISTS ai_systems"));
+        assert.ok(sqlDump.includes("INSERT INTO ai_systems"));
+        assert.ok(sqlDump.includes("INSERT INTO organization_settings"));
+        assert.ok(sqlDump.includes("O''Connor AI Assistant"));
+        assert.ok(sqlDump.includes("Legal''s Team"));
+        localDb.close();
+
+        // 5. Path traversal check for SAAS_CATALOG_PATH
+        delete process.env.SLACK_BOT_TOKEN;
+        delete process.env.NOTION_TOKEN;
+        process.env.SAAS_CATALOG_PATH = "../../etc/passwd";
+        const traversalDb = new InventoryDatabase(":memory:");
+        const traversalSvc = new InventoryPulseService(new InventoryRepository(traversalDb));
+        const traversalGov = new EnterpriseGovernanceStore(traversalDb);
+        const traversalPulse = await runLiveConnectorPulse({
+          service: traversalSvc,
+          governance: traversalGov,
+          include_code: false,
+          include_api: false,
+          fetchImpl: fakeFetch,
+        });
+        const saasStream = traversalPulse.streams.find((s) => s.stream === "saas");
+        assert.ok(saasStream?.detail.includes("within the workspace root"));
+        assert.equal(saasStream?.status, "unconfigured");
+        traversalDb.close();
+      } finally {
+        if (prevSlack === undefined) delete process.env.SLACK_BOT_TOKEN;
+        else process.env.SLACK_BOT_TOKEN = prevSlack;
+        if (prevNotion === undefined) delete process.env.NOTION_TOKEN;
+        else process.env.NOTION_TOKEN = prevNotion;
+        if (prevCatalog === undefined) delete process.env.SAAS_CATALOG_PATH;
+        else process.env.SAAS_CATALOG_PATH = prevCatalog;
+        if (prevTelemetry === undefined) delete process.env.TELEMETRY_LOG_PATH;
+        else process.env.TELEMETRY_LOG_PATH = prevTelemetry;
+        if (prevRoot === undefined) delete process.env.CODE_SCAN_ROOT;
+        else process.env.CODE_SCAN_ROOT = prevRoot;
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    },
+  ],
+  [
+    "HTTP v2.6.0 /connectors/diagnostics, /pulse?mode=live, /db/sqlite/backup/download, and /db/postgres/dump.sql",
+    async () => {
+      process.env.NODE_ENV = "test";
+      delete process.env.ENABLE_AUTH;
+      const { app, resetService, scheduler } = await import("../server.js");
+      resetService();
+      const server = await new Promise<import("node:http").Server>((resolve) => {
+        const s = app.listen(0, "127.0.0.1", () => resolve(s));
+      });
+      const address = server.address() as import("node:net").AddressInfo;
+      const base = `http://127.0.0.1:${address.port}`;
+
+      try {
+        const spec = (await (await fetch(`${base}/openapi.json`)).json()) as { info: { version: string } };
+        assert.equal(spec.info.version, "2.6.0");
+
+        const diag = (await (await fetch(`${base}/connectors/diagnostics`)).json()) as {
+          storage: { sqlite_wal_active: boolean };
+          connectors: { code_local_live: { live_ready: boolean } };
+        };
+        assert.equal(diag.storage.sqlite_wal_active, true);
+        assert.equal(diag.connectors.code_local_live.live_ready, true);
+
+        const livePulseRes = await fetch(`${base}/pulse?mode=live`, { method: "POST" });
+        assert.equal(livePulseRes.status, 200);
+        const livePulseJson = (await livePulseRes.json()) as {
+          mode: string;
+          streams: Array<{ stream: string; status: string }>;
+        };
+        assert.equal(livePulseJson.mode, "live");
+        assert.equal(livePulseJson.streams.length, 3);
+        assert.equal(livePulseJson.streams[0]?.status, "ran_live");
+
+        const schedRes = await fetch(`${base}/scheduler/run-now?mode=live`, { method: "POST" });
+        assert.equal(schedRes.status, 200);
+
+        const backupRes = await fetch(`${base}/db/sqlite/backup/download`);
+        assert.equal(backupRes.status, 200);
+        assert.equal((backupRes.headers.get("x-export-sha256") ?? "").length, 64);
+        const backupBuf = Buffer.from(await backupRes.arrayBuffer());
+        assert.equal(backupBuf.subarray(0, 15).toString("utf8"), "SQLite format 3");
+
+        const dumpRes = await fetch(`${base}/db/postgres/dump.sql`);
+        assert.equal(dumpRes.status, 200);
+        assert.equal((dumpRes.headers.get("x-export-sha256") ?? "").length, 64);
+        const dumpText = await dumpRes.text();
+        assert.ok(dumpText.includes("CREATE TABLE IF NOT EXISTS ai_systems"));
+        assert.ok(dumpText.includes("COMMIT;"));
+
+        const expHist = (await (await fetch(`${base}/exports/history`)).json()) as Array<{ format: string }>;
+        assert.ok(expHist.some((e) => e.format === "sqlite_backup"));
+        assert.ok(expHist.some((e) => e.format === "postgres_sql"));
+      } finally {
+        scheduler.stop();
+        server.close();
+      }
+    },
+  ],
 ];
 
 let passed = 0;

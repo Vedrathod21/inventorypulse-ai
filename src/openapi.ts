@@ -3,8 +3,8 @@ export const openApiSpec = {
   info: {
     title: "InventoryPulse AI — Enterprise Governance Platform",
     description:
-      "Continuous Shadow AI Discovery, Live Connectors, Configurable Policies, Background Scheduler & Alerts, Maturity & Relationship Graph, Change & Export Provenance History, SOC 2 & ISO/IEC 27001 Readiness, Compliance Questionnaires, Evidence Attachments, Organization Settings, Multi-Sheet Excel & Executive Reports, SQLite WAL & PostgreSQL Sync · Cloud Dynasty",
-    version: "2.5.0",
+      "Continuous Shadow AI Discovery, Live Multi-Source Discovery Pulses, Live Connectors & Diagnostics, Configurable Policies, Background Scheduler & Alerts, Maturity & Relationship Graph, Change & Export Provenance History, SOC 2 & ISO/IEC 27001 Readiness, Compliance Questionnaires, Evidence Attachments, Organization Settings, Multi-Sheet Excel & Executive Reports, SQLite WAL Hot Backups & PostgreSQL Sync/SQL Dump · Cloud Dynasty",
+    version: "2.6.0",
   },
   components: {
     securitySchemes: {
@@ -46,10 +46,11 @@ export const openApiSpec = {
     "/systems/{system_id}/history": { get: { summary: "List timestamped change and risk history for an AI system", responses: { "200": { description: "Array of SystemChangeEntry" } } } },
     "/search": { get: { summary: "Natural-language deterministic inventory search (?q=)", responses: { "200": { description: "Matched systems and interpreted filters" } } } },
     "/analytics": { get: { summary: "Department, vendor, and automated risk analytics", responses: { "200": { description: "Analytics snapshot" } } } },
-    "/pulse": { post: { summary: "Execute multi-source discovery pulse (admin, governor)", responses: { "200": { description: "PulseReport" } } } },
+    "/pulse": { post: { summary: "Execute multi-source discovery pulse (?mode=live runs live connectors; default ?mode=demo uses simulated adapters) (admin, governor)", responses: { "200": { description: "PulseReport (plus streams in live mode)" } } } },
     "/pulses": { get: { summary: "List discovery pulse history", responses: { "200": { description: "Array of PulseReport" } } } },
     "/discovery/ingest": { post: { summary: "Ingest custom code/SaaS/API telemetry signals (admin, governor)", responses: { "200": { description: "PulseReport" } } } },
     "/connectors": { get: { summary: "List discovery connector registry with honest live/simulated status", responses: { "200": { description: "Array of ConnectorStatus" } } } },
+    "/connectors/diagnostics": { get: { summary: "Inspect server-side connector & database environment readiness without exposing secrets", responses: { "200": { description: "Connector diagnostics" } } } },
     "/compliance/frameworks": { get: { summary: "Evaluate EU AI Act, ISO/IEC 42001, NIST AI RMF, GDPR, SOC 2, and ISO/IEC 27001 readiness", responses: { "200": { description: "Array of framework evaluations" } } } },
     "/compliance/questionnaires": {
       get: { summary: "List saved compliance assessment questionnaire responses (?framework_id=)", responses: { "200": { description: "Array of QuestionnaireResponse" } } },
@@ -107,6 +108,8 @@ export const openApiSpec = {
     "/intelligence/graph": { get: { summary: "Build cross-system relationship graph (systems, vendors, models, departments, incidents)", responses: { "200": { description: "RelationshipGraph" } } } },
     "/intelligence/ask": { post: { summary: "Deterministic live-DB Governance Insights query", responses: { "200": { description: "GovernanceInsightAnswer" } } } },
     "/db/status": { get: { summary: "Active SQLite engine and PostgreSQL DATABASE_URL readiness status", responses: { "200": { description: "PostgresStatus" } } } },
+    "/db/sqlite/backup/download": { get: { summary: "Download consistent online SQLite VACUUM INTO backup snapshot (.db) with SHA-256 digest", responses: { "200": { description: "SQLite binary backup" } } } },
+    "/db/postgres/dump.sql": { get: { summary: "Download portable 15-table PostgreSQL DDL + upsert SQL dump (.sql) with SHA-256 digest", responses: { "200": { description: "PostgreSQL SQL dump" } } } },
     "/db/postgres/verify": { post: { summary: "Verify live PostgreSQL connection and optionally apply schema migration", responses: { "200": { description: "Verified" }, "503": { description: "DATABASE_URL not configured" } } } },
     "/db/postgres/sync": { post: { summary: "Transactional zero-loss sync from SQLite WAL to PostgreSQL", responses: { "200": { description: "Synced row counts" }, "503": { description: "DATABASE_URL not configured" } } } },
     "/connectors/code/scan-local": { post: { summary: "Live workspace filesystem scan for 16 AI SDK signatures with line-level evidence", responses: { "200": { description: "LocalCodeScanResult" } } } },

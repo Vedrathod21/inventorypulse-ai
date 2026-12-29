@@ -230,7 +230,7 @@ export class InventoryPulseService {
     return [newCount, updated];
   }
 
-  private buildPulseReport(
+  buildPulseReport(
     discoveries: DiscoveryResult[],
     newShadow: number,
     updated: number,

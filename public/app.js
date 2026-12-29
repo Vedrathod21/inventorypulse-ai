@@ -1794,16 +1794,30 @@
 
   // Actions
   async function runPulse(options = { include_code: true, include_saas: true, include_api: true }) {
+    const modeSel = document.getElementById("pulse-mode");
+    const mode = options.mode || (modeSel ? modeSel.value : "live");
+    const statusBox = document.getElementById("pulse-mode-status");
     try {
       const q = new URLSearchParams({
         include_code: String(Boolean(options.include_code)),
         include_saas: String(Boolean(options.include_saas)),
         include_api: String(Boolean(options.include_api)),
+        mode,
       });
       const report = await api(`/pulse?${q.toString()}`, { method: "POST" });
+      if (statusBox) {
+        if (Array.isArray(report.streams)) {
+          statusBox.textContent = `Live pulse: ${report.streams
+            .map((s) => `${s.stream}=${s.status} (${s.systems_detected})`)
+            .join(" · ")}`;
+        } else {
+          statusBox.textContent = "Demo pulse executed using simulated adapters.";
+        }
+      }
       await refreshAll({ persistBackup: true });
-      showToast(`Pulse complete: ${report.new_shadow_systems} new, ${report.updated_systems} merged`);
+      showToast(`${mode === "live" ? "Live" : "Demo"} pulse complete: ${report.new_shadow_systems} new, ${report.updated_systems} merged`);
     } catch (err) {
+      if (statusBox) statusBox.textContent = err.message || "Pulse failed";
       showToast(err.message, true);
     }
   }
@@ -2011,11 +2025,12 @@
     const incCode = document.getElementById("pulse-inc-code").checked;
     const incSaas = document.getElementById("pulse-inc-saas").checked;
     const incApi = document.getElementById("pulse-inc-api").checked;
+    const mode = document.getElementById("pulse-mode")?.value || "live";
     if (!incCode && !incSaas && !incApi) {
       showToast("Select at least one discovery source", true);
       return;
     }
-    runPulse({ include_code: incCode, include_saas: incSaas, include_api: incApi });
+    runPulse({ include_code: incCode, include_saas: incSaas, include_api: incApi, mode });
   });
 
   document.getElementById("ingest-form").addEventListener("submit", async (e) => {
@@ -2632,7 +2647,55 @@
     }
   });
 
-  // PostgreSQL Verification & Sync events
+  // Database Backup, PostgreSQL SQL Dump, Verification & Sync events
+  const sqliteBackupBtn = document.getElementById("btn-sqlite-backup");
+  if (sqliteBackupBtn) {
+    sqliteBackupBtn.addEventListener("click", async () => {
+      const detail = document.getElementById("db-status-detail");
+      try {
+        const res = await fetch("/db/sqlite/backup/download", { headers: authHeaders() });
+        if (!res.ok) throw new Error(`SQLite backup failed (${res.status})`);
+        const sha = res.headers.get("X-Export-SHA256") || "";
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `inventorypulse-backup-${new Date().toISOString().slice(0, 10)}.db`;
+        a.click();
+        URL.revokeObjectURL(url);
+        if (detail) detail.textContent = `Downloaded online SQLite WAL backup (${blob.size} bytes · SHA-256 ${sha.slice(0, 12)}…)`;
+        await refreshAll();
+        showToast("Downloaded consistent SQLite backup (.db)");
+      } catch (err) {
+        showToast(err.message || "SQLite backup failed", true);
+      }
+    });
+  }
+
+  const pgDumpBtn = document.getElementById("btn-pg-dump");
+  if (pgDumpBtn) {
+    pgDumpBtn.addEventListener("click", async () => {
+      const detail = document.getElementById("db-status-detail");
+      try {
+        const res = await fetch("/db/postgres/dump.sql", { headers: authHeaders() });
+        if (!res.ok) throw new Error(`PostgreSQL dump failed (${res.status})`);
+        const sha = res.headers.get("X-Export-SHA256") || "";
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `inventorypulse-postgres-dump-${new Date().toISOString().slice(0, 10)}.sql`;
+        a.click();
+        URL.revokeObjectURL(url);
+        if (detail) detail.textContent = `Downloaded portable PostgreSQL 15-table .sql dump (${blob.size} bytes · SHA-256 ${sha.slice(0, 12)}…)`;
+        await refreshAll();
+        showToast("Downloaded PostgreSQL .sql dump");
+      } catch (err) {
+        showToast(err.message || "PostgreSQL dump failed", true);
+      }
+    });
+  }
+
   document.getElementById("btn-pg-verify").addEventListener("click", async () => {
     const detail = document.getElementById("db-status-detail");
     try {
