@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>InventoryPulse AI</title>
+    <meta
+      name="description"
+      content="Continuous Shadow AI discovery and audit-ready AI system register by Cloud Dynasty."
+    />
+    <meta property="og:title" content="InventoryPulse AI" />
+    <meta
+      property="og:description"
+      content="Continuous Shadow AI discovery and audit-ready AI system register by Cloud Dynasty."
+    />
+    <style>
+      :root {
+        --bg: #0b0d12;
+        --surface: #12161f;
+        --surface-2: #171c28;
+        --border: #252c3b;
+        --text: #eef1f7;
+        --muted: #98a2b3;
+        --accent: #d4af37;
+        --accent-soft: rgba(212, 175, 55, 0.14);
+        --danger: #f06d6d;
+        --danger-soft: rgba(240, 109, 109, 0.14);
+        --ok: #4cc38a;
+        --ok-soft: rgba(76, 195, 138, 0.14);
+        --warn: #e5a93c;
+        --warn-soft: rgba(229, 169, 60, 0.14);
+        --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font);
+        line-height: 1.5;
+      }
+
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 28px 24px 56px;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 22px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 24px;
+      }
+
+      .brand-title {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+
+      .brand-sub {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .brand-sub span {
+        color: var(--accent);
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      button,
+      .btn-link {
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        padding: 9px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      button:hover,
+      .btn-link:hover {
+        border-color: var(--accent);
+      }
+
+      button.primary {
+        background: var(--accent);
+        color: #111318;
+        border-color: var(--accent);
+      }
+
+      button.small {
+        padding: 5px 9px;
+        font-size: 12px;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 14px;
+        margin-bottom: 24px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 16px 18px;
+      }
+
+      .metric-label {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      .metric-value {
+        font-size: 28px;
+        font-weight: 600;
+      }
+
+      .grid-two {
+        display: grid;
+        grid-template-columns: 1fr 340px;
+        gap: 20px;
+        align-items: start;
+      }
+
+      @media (max-width: 920px) {
+        .grid-two {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+
+      input,
+      select {
+        font-family: inherit;
+        font-size: 13px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      label {
+        font-size: 12px;
+        color: var(--muted);
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .field {
+        margin-bottom: 12px;
+      }
+
+      .field input,
+      .field select {
+        width: 100%;
+      }
+
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--text);
+        margin-bottom: 10px;
+      }
+
+      .checkbox-row input {
+        width: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 11px 10px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+
+      th {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      .table-scroll {
+        overflow-x: auto;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .badge-shadow {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+
+      .badge-ok {
+        background: var(--ok-soft);
+        color: var(--ok);
+      }
+
+      .badge-warn {
+        background: var(--warn-soft);
+        color: var(--warn);
+      }
+
+      .badge-gold {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      .sys-name {
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .sys-meta {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .gaps-list {
+        margin: 8px 0 0;
+        padding-left: 18px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .gaps-list li {
+        margin-bottom: 4px;
+      }
+
+      pre {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 12px;
+        font-family: var(--mono);
+        font-size: 12px;
+        overflow-x: auto;
+        max-height: 280px;
+        margin: 12px 0 0;
+        color: #d0d7e2;
+      }
+
+      .section-title {
+        margin: 0 0 10px;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+      }
+
+      .status-line {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+
+      .row-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 132px;
+      }
+
+      .risk-row {
+        display: flex;
+        gap: 6px;
+      }
+
+      .risk-row select {
+        padding: 4px 6px;
+        font-size: 12px;
+        flex: 1;
+      }
+
+      .empty {
+        padding: 24px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <h1 class="brand-title">InventoryPulse AI</h1>
+          <p class="brand-sub">
+            <span>Cloud Dynasty</span> · Continuous Shadow AI Discovery + Audit-Ready AI System
+            Register · Beyond Boundaries. Beyond Time.
+          </p>
+        </div>
+        <div class="actions">
+          <button id="btn-pulse" class="primary" type="button">Run Discovery Pulse</button>
+          <button id="btn-export" type="button">Export Audit JSON</button>
+          <a class="btn-link" href="/docs">API Docs</a>
+          <a class="btn-link" href="/openapi.json">OpenAPI JSON</a>
+        </div>
+      </header>
+
+      <section class="metrics" aria-label="Inventory summary">
+        <div class="card">
+          <div class="metric-label">Total Systems</div>
+          <div id="m-total" class="metric-value">—</div>
+        </div>
+        <div class="card">
+          <div class="metric-label">Shadow AI</div>
+          <div id="m-shadow" class="metric-value">—</div>
+        </div>
+        <div class="card">
+          <div class="metric-label">Embedded AI</div>
+          <div id="m-embedded" class="metric-value">—</div>
+        </div>
+        <div class="card">
+          <div class="metric-label">Audit Ready</div>
+          <div id="m-audit" class="metric-value">—</div>
+        </div>
+      </section>
+
+      <div class="grid-two">
+        <div style="display: flex; flex-direction: column; gap: 20px">
+          <section class="card">
+            <div class="toolbar">
+              <h2 class="section-title" style="margin: 0">AI System Register</h2>
+              <div class="filters">
+                <label class="checkbox-row" style="margin: 0">
+                  <input id="filter-shadow" type="checkbox" />
+                  Shadow only
+                </label>
+                <select id="filter-status" aria-label="Filter by status">
+                  <option value="">All statuses</option>
+                  <option value="shadow">shadow</option>
+                  <option value="discovered">discovered</option>
+                  <option value="registered">registered</option>
+                  <option value="under_review">under_review</option>
+                  <option value="approved">approved</option>
+                  <option value="restricted">restricted</option>
+                  <option value="retired">retired</option>
+                </select>
+                <button id="btn-refresh" class="small" type="button">Refresh</button>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>System</th>
+                    <th>Owner / Vendor</th>
+                    <th>Status</th>
+                    <th>Risk</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="systems-body">
+                  <tr>
+                    <td colspan="5" class="empty">Loading inventory…</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2 class="section-title">Compliance Gaps</h2>
+            <ul id="gaps-list" class="gaps-list">
+              <li>Loading…</li>
+            </ul>
+          </section>
+
+          <section id="output-card" class="card" hidden>
+            <div class="toolbar" style="margin-bottom: 0">
+              <h2 id="output-title" class="section-title" style="margin: 0">Output</h2>
+              <button id="btn-close-output" class="small" type="button">Hide</button>
+            </div>
+            <pre id="output-json"></pre>
+          </section>
+        </div>
+
+        <aside class="card">
+          <h2 class="section-title">Register AI System</h2>
+          <form id="register-form">
+            <div class="field">
+              <label for="f-name">System name *</label>
+              <input id="f-name" required placeholder="e.g. Legal Contract Copilot" />
+            </div>
+            <div class="field">
+              <label for="f-owner">Owner</label>
+              <input id="f-owner" placeholder="e.g. Legal Ops" />
+            </div>
+            <div class="field">
+              <label for="f-vendor">Vendor</label>
+              <input id="f-vendor" placeholder="e.g. Internal" />
+            </div>
+            <div class="field">
+              <label for="f-department">Department</label>
+              <input id="f-department" placeholder="e.g. Legal" />
+            </div>
+            <div class="field">
+              <label for="f-models">Models used (comma-separated)</label>
+              <input id="f-models" placeholder="gpt-4o, claude-3-haiku" />
+            </div>
+            <div class="field">
+              <label for="f-risk">Risk level</label>
+              <select id="f-risk">
+                <option value="unknown">unknown</option>
+                <option value="minimal">minimal</option>
+                <option value="limited">limited</option>
+                <option value="high">high</option>
+                <option value="unacceptable">unacceptable</option>
+              </select>
+            </div>
+            <label class="checkbox-row">
+              <input id="f-shadow" type="checkbox" />
+              Flag as shadow AI
+            </label>
+            <label class="checkbox-row">
+              <input id="f-embedded" type="checkbox" />
+              Embedded in SaaS vendor
+            </label>
+            <button class="primary" type="submit" style="width: 100%; justify-content: center">
+              Register System
+            </button>
+            <div id="form-status" class="status-line" role="status"></div>
+          </form>
+        </aside>
+      </div>
+    </div>
+
+    <script>
+      const els = {
+        total: document.getElementById("m-total"),
+        shadow: document.getElementById("m-shadow"),
+        embedded: document.getElementById("m-embedded"),
+        audit: document.getElementById("m-audit"),
+        body: document.getElementById("systems-body"),
+        gaps: document.getElementById("gaps-list"),
+        filterShadow: document.getElementById("filter-shadow"),
+        filterStatus: document.getElementById("filter-status"),
+        outputCard: document.getElementById("output-card"),
+        outputTitle: document.getElementById("output-title"),
+        outputJson: document.getElementById("output-json"),
+        formStatus: document.getElementById("form-status"),
+      };
+
+      function showOutput(title, payload) {
+        els.outputTitle.textContent = title;
+        els.outputJson.textContent = JSON.stringify(payload, null, 2);
+        els.outputCard.hidden = false;
+      }
+
+      function badge(text, cls) {
+        const span = document.createElement("span");
+        span.className = "badge " + cls;
+        span.textContent = text;
+        return span;
+      }
+
+      async function loadData() {
+        const params = new URLSearchParams();
+        if (els.filterShadow.checked) params.set("shadow_only", "true");
+        if (els.filterStatus.value) params.set("status", els.filterStatus.value);
+
+        const [snapRes, sysRes] = await Promise.all([
+          fetch("/snapshot"),
+          fetch("/systems" + (params.toString() ? "?" + params.toString() : "")),
+        ]);
+        const snap = await snapRes.json();
+        const systems = await sysRes.json();
+
+        els.total.textContent = String(snap.total_systems);
+        els.shadow.textContent = String(snap.shadow_count);
+        els.embedded.textContent = String(snap.embedded_count);
+        els.audit.textContent = snap.audit_ready ? "Yes" : "No";
+        els.audit.style.color = snap.audit_ready ? "var(--ok)" : "var(--warn)";
+
+        els.gaps.replaceChildren();
+        if (!snap.gaps.length) {
+          const li = document.createElement("li");
+          li.textContent = "No compliance gaps detected.";
+          els.gaps.appendChild(li);
+        } else {
+          for (const g of snap.gaps) {
+            const li = document.createElement("li");
+            li.textContent = g;
+            els.gaps.appendChild(li);
+          }
+        }
+
+        els.body.replaceChildren();
+        if (!systems.length) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 5;
+          td.className = "empty";
+          td.textContent = "No systems match the current filter.";
+          tr.appendChild(td);
+          els.body.appendChild(tr);
+          return;
+        }
+
+        for (const s of systems) {
+          const tr = document.createElement("tr");
+
+          const nameTd = document.createElement("td");
+          const title = document.createElement("div");
+          title.className = "sys-name";
+          title.textContent = s.name;
+          nameTd.appendChild(title);
+          const metaParts = [s.discovery_source];
+          if (s.models_used && s.models_used.length) metaParts.push(s.models_used.join(", "));
+          if (s.is_embedded) metaParts.push("embedded");
+          const meta = document.createElement("div");
+          meta.className = "sys-meta";
+          meta.textContent = metaParts.join(" · ");
+          nameTd.appendChild(meta);
+          tr.appendChild(nameTd);
+
+          const ownerTd = document.createElement("td");
+          const ownerDiv = document.createElement("div");
+          ownerDiv.textContent = s.owner || "—";
+          ownerTd.appendChild(ownerDiv);
+          if (s.vendor) {
+            const vendorDiv = document.createElement("div");
+            vendorDiv.className = "sys-meta";
+            vendorDiv.textContent = s.vendor;
+            ownerTd.appendChild(vendorDiv);
+          }
+          tr.appendChild(ownerTd);
+
+          const statusTd = document.createElement("td");
+          statusTd.appendChild(
+            badge(
+              s.status,
+              s.is_shadow ? "badge-shadow" : s.status === "approved" ? "badge-ok" : "badge-gold",
+            ),
+          );
+          if (s.last_audited) {
+            const aud = document.createElement("div");
+            aud.className = "sys-meta";
+            aud.textContent = "audited";
+            statusTd.appendChild(aud);
+          }
+          tr.appendChild(statusTd);
+
+          const riskTd = document.createElement("td");
+          riskTd.appendChild(
+            badge(
+              s.risk_level,
+              s.risk_level === "high" || s.risk_level === "unacceptable"
+                ? "badge-shadow"
+                : s.risk_level === "unknown"
+                  ? "badge-warn"
+                  : "badge-ok",
+            ),
+          );
+          tr.appendChild(riskTd);
+
+          const actTd = document.createElement("td");
+          const actWrap = document.createElement("div");
+          actWrap.className = "row-actions";
+
+          const auditBtn = document.createElement("button");
+          auditBtn.type = "button";
+          auditBtn.className = "small";
+          auditBtn.textContent = "Mark Audited";
+          auditBtn.addEventListener("click", async () => {
+            await fetch(`/systems/${encodeURIComponent(s.id)}/audit`, { method: "POST" });
+            await loadData();
+          });
+          actWrap.appendChild(auditBtn);
+
+          const riskRow = document.createElement("div");
+          riskRow.className = "risk-row";
+          const riskSel = document.createElement("select");
+          for (const lvl of ["minimal", "limited", "high", "unacceptable", "unknown"]) {
+            const opt = document.createElement("option");
+            opt.value = lvl;
+            opt.textContent = lvl;
+            if (lvl === s.risk_level) opt.selected = true;
+            riskSel.appendChild(opt);
+          }
+          const riskBtn = document.createElement("button");
+          riskBtn.type = "button";
+          riskBtn.className = "small";
+          riskBtn.textContent = "Set";
+          riskBtn.addEventListener("click", async () => {
+            const q = new URLSearchParams({ risk: riskSel.value, category: riskSel.value });
+            await fetch(`/systems/${encodeURIComponent(s.id)}/risk?${q.toString()}`, {
+              method: "PATCH",
+            });
+            await loadData();
+          });
+          riskRow.appendChild(riskSel);
+          riskRow.appendChild(riskBtn);
+          actWrap.appendChild(riskRow);
+
+          actTd.appendChild(actWrap);
+          tr.appendChild(actTd);
+          els.body.appendChild(tr);
+        }
+      }
+
+      document.getElementById("btn-refresh").addEventListener("click", loadData);
+      els.filterShadow.addEventListener("change", loadData);
+      els.filterStatus.addEventListener("change", loadData);
+      document.getElementById("btn-close-output").addEventListener("click", () => {
+        els.outputCard.hidden = true;
+      });
+
+      document.getElementById("btn-pulse").addEventListener("click", async () => {
+        const res = await fetch("/pulse", { method: "POST" });
+        const report = await res.json();
+        showOutput("Continuous Discovery Pulse Report", report);
+        await loadData();
+      });
+
+      document.getElementById("btn-export").addEventListener("click", async () => {
+        const res = await fetch("/audit/export");
+        const data = await res.json();
+        showOutput("Audit-Ready JSON Export", data);
+      });
+
+      document.getElementById("register-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const modelsRaw = document.getElementById("f-models").value.trim();
+        const payload = {
+          name: document.getElementById("f-name").value.trim(),
+          owner: document.getElementById("f-owner").value.trim() || null,
+          vendor: document.getElementById("f-vendor").value.trim() || null,
+          department: document.getElementById("f-department").value.trim() || null,
+          models_used: modelsRaw ? modelsRaw.split(",").map((m) => m.trim()).filter(Boolean) : [],
+          risk_level: document.getElementById("f-risk").value,
+          is_shadow: document.getElementById("f-shadow").checked,
+          is_embedded: document.getElementById("f-embedded").checked,
+        };
+        const res = await fetch("/systems", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          els.formStatus.textContent = err.detail || "Failed to register system.";
+          return;
+        }
+        const saved = await res.json();
+        els.formStatus.textContent = `Saved: ${saved.name}`;
+        e.target.reset();
+        await loadData();
+      });
+
+      loadData();
+    </script>
+  </body>
+</html>
