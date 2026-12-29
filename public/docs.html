@@ -1,23 +1,51 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>InventoryPulse AI — API Reference</title>
+    <title>InventoryPulse AI — API Reference · Cloud Dynasty</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <div style="max-width: 960px; margin: 0 auto; padding: 36px 24px 64px;">
-      <header style="display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 28px;">
-        <div>
-          <h1 class="page-title" style="font-size: 22px;">InventoryPulse AI — API Reference</h1>
-          <p class="page-lead" style="margin-top: 4px;">OpenAPI 3.0.3 endpoints for automated discovery ingestion, remediation, and audit exports.</p>
+    <svg width="0" height="0" style="position: absolute; overflow: hidden;" aria-hidden="true">
+      <defs>
+        <linearGradient id="cd-silver-grad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#F4F3EF" />
+          <stop offset="0.55" stop-color="#AAB7C8" />
+          <stop offset="1" stop-color="#315D91" />
+        </linearGradient>
+        <linearGradient id="cd-plat-grad" x1="2" y1="2" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#D9E0E8" />
+          <stop offset="1" stop-color="#6550A0" />
+        </linearGradient>
+        <linearGradient id="cd-gold-grad" x1="11" y1="12" x2="29" y2="24" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#E2C88D" />
+          <stop offset="1" stop-color="#C8A96B" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <div style="position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 40px 24px 72px;">
+      <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border); padding-bottom: 24px; margin-bottom: 32px;">
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <svg class="cd-emblem" width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <circle class="cd-emblem-orbit" cx="20" cy="20" r="17.5" stroke="url(#cd-plat-grad)" stroke-width="0.9" stroke-dasharray="28 6" />
+            <path d="M20 4.5L35.5 20L20 35.5L4.5 20L20 4.5Z" stroke="url(#cd-silver-grad)" stroke-width="1.2" />
+            <path d="M11.5 23.5L20 12.5L28.5 23.5" stroke="url(#cd-gold-grad)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M14.5 26.5H25.5" stroke="url(#cd-plat-grad)" stroke-width="1" stroke-linecap="round" />
+            <circle cx="20" cy="20" r="2.2" fill="#C8A96B" />
+          </svg>
+          <div>
+            <p class="cd-eyebrow" style="margin-bottom: 4px;">Cloud Dynasty · API Architecture</p>
+            <h1 class="page-title" style="font-size: 30px;">InventoryPulse AI — API Reference</h1>
+            <p class="page-lead" style="margin-top: 4px;">OpenAPI 3.0.3 endpoints for automated discovery ingestion, remediation, and audit exports.</p>
+          </div>
         </div>
         <div style="display: flex; gap: 10px;">
           <a href="/" class="btn btn-primary btn-sm">Open Workspace</a>
@@ -26,7 +54,30 @@
       </header>
       <main id="endpoints" class="stack" style="gap: 12px;">Loading specification…</main>
     </div>
+
+    <footer class="cd-footer">
+      <div class="cd-footer-inner">
+        <div class="cd-footer-top">
+          <div class="cd-footer-brand">
+            <div>
+              <div class="cd-footer-wordmark">Cloud Dynasty</div>
+              <div class="cd-footer-tagline">Beyond Boundaries. Beyond Time.</div>
+            </div>
+          </div>
+          <a href="/" class="cd-footer-link">Return to Workspace</a>
+        </div>
+        <div class="cd-footer-bottom">
+          <span>Built on Vision · United by Purpose · Defined by Infinity</span>
+          <span>InventoryPulse AI</span>
+        </div>
+      </div>
+    </footer>
+
     <script>
+      try {
+        const saved = localStorage.getItem("inventorypulse_theme_v1");
+        document.documentElement.setAttribute("data-theme", saved === "light" ? "light" : "dark");
+      } catch {}
       fetch("/openapi.json")
         .then((r) => r.json())
         .then((spec) => {
@@ -38,22 +89,22 @@
               card.className = "panel";
               const body = document.createElement("div");
               body.className = "panel-body";
-              body.style.padding = "16px 20px";
+              body.style.padding = "18px 22px";
 
               const head = document.createElement("div");
               head.style.display = "flex";
               head.style.alignItems = "center";
-              head.style.gap = "12px";
+              head.style.gap = "14px";
 
               const m = document.createElement("span");
               m.className = "mono state-text state-accent";
               m.style.textTransform = "uppercase";
-              m.style.minWidth = "60px";
+              m.style.minWidth = "64px";
               m.textContent = method;
 
               const p = document.createElement("span");
               p.className = "mono";
-              p.style.fontWeight = "600";
+              p.style.fontWeight = "500";
               p.textContent = path;
 
               head.appendChild(m);

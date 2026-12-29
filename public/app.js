@@ -104,10 +104,12 @@
   let toastTimer = null;
 
   function applyTheme(theme) {
-    const resolved = theme === "dark" ? "dark" : "light";
+    const resolved = theme === "light" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", resolved);
-    document.getElementById("theme-toggle-label").textContent =
-      resolved === "dark" ? "Light theme" : "Dark theme";
+    const label = document.getElementById("theme-toggle-label");
+    if (label) {
+      label.textContent = resolved === "dark" ? "Light Realm" : "Midnight Realm";
+    }
     try {
       localStorage.setItem(THEME_KEY, resolved);
     } catch {
@@ -2815,13 +2817,51 @@
     }
   });
 
-  // Boot
+  // Cloud Dynasty Scroll Progress Indicator & Brand Navigation Controls
+  const cdProgressBar = document.getElementById("cd-scroll-progress-bar");
+  function updateScrollProgress() {
+    if (!cdProgressBar) return;
+    const doc = document.documentElement;
+    const scrollTop = window.scrollY || doc.scrollTop || 0;
+    const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
+    const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0;
+    cdProgressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  }
+  window.addEventListener("scroll", updateScrollProgress, { passive: true });
+  window.addEventListener("resize", updateScrollProgress, { passive: true });
+
+  const toggleRealm = () => {
+    const current = document.documentElement.getAttribute("data-theme") || "dark";
+    applyTheme(current === "dark" ? "light" : "dark");
+  };
+  document.getElementById("btn-light-realm-toggle")?.addEventListener("click", toggleRealm);
+  document.getElementById("btn-footer-theme")?.addEventListener("click", toggleRealm);
+  document.getElementById("btn-hero-intelligence")?.addEventListener("click", () => {
+    switchView("intelligence");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  document.getElementById("btn-light-realm-cta")?.addEventListener("click", () => {
+    switchView("intelligence");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  document.querySelectorAll("[data-pillar-nav]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const target = el.getAttribute("data-pillar-nav");
+      if (target && VIEW_LABELS[target]) {
+        switchView(target);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+  });
+
+  // Boot (Cloud Dynasty Midnight Realm by default)
   try {
     const savedTheme = localStorage.getItem(THEME_KEY);
-    if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+    applyTheme(savedTheme === "light" ? "light" : "dark");
   } catch {
-    applyTheme("light");
+    applyTheme("dark");
   }
+  updateScrollProgress();
   const initialHash = window.location.hash.replace("#", "");
   if (VIEW_LABELS[initialHash]) state.view = initialHash;
 

@@ -1,0 +1,62 @@
+<svg width="1200" height="320" viewBox="0 0 1200 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="InventoryPulse AI — Cloud Dynasty: Beyond Boundaries, Beyond Time.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#030509" />
+      <stop offset="52%" stop-color="#080F1D" />
+      <stop offset="100%" stop-color="#050811" />
+    </linearGradient>
+    <radialGradient id="cosmicBlue" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(260 40) rotate(22) scale(520 260)">
+      <stop stop-color="#315D91" stop-opacity="0.34" />
+      <stop offset="1" stop-color="#030509" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="nebulaViolet" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(980 260) rotate(-18) scale(480 260)">
+      <stop stop-color="#6550A0" stop-opacity="0.26" />
+      <stop offset="1" stop-color="#030509" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="goldLine" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C8A96B" stop-opacity="0" />
+      <stop offset="30%" stop-color="#AAB7C8" stop-opacity="0.45" />
+      <stop offset="50%" stop-color="#C8A96B" stop-opacity="0.85" />
+      <stop offset="70%" stop-color="#AAB7C8" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#C8A96B" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="silverGrad" x1="16" y1="16" x2="88" y2="88" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F4F3EF" />
+      <stop offset="0.55" stop-color="#AAB7C8" />
+      <stop offset="1" stop-color="#315D91" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="28" y1="30" x2="76" y2="70" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E2C88D" />
+      <stop offset="1" stop-color="#C8A96B" />
+    </linearGradient>
+    <linearGradient id="platGrad" x1="10" y1="10" x2="94" y2="94" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D9E0E8" />
+      <stop offset="1" stop-color="#6550A0" />
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1200" height="320" rx="16" fill="url(#bg)" />
+  <rect width="1200" height="320" rx="16" fill="url(#cosmicBlue)" />
+  <rect width="1200" height="320" rx="16" fill="url(#nebulaViolet)" />
+  <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="15.25" stroke="#AAB7C8" stroke-opacity="0.22" stroke-width="1.5" />
+
+  <!-- Subtle architectural horizon lines -->
+  <line x1="60" y1="264" x2="1140" y2="264" stroke="url(#goldLine)" stroke-width="1" />
+  <line x1="60" y1="56" x2="1140" y2="56" stroke="url(#goldLine)" stroke-width="0.6" stroke-opacity="0.6" />
+
+  <!-- Original Cloud Dynasty Emblem -->
+  <g transform="translate(548, 68)">
+    <circle cx="52" cy="52" r="46" stroke="url(#platGrad)" stroke-width="1.3" stroke-dasharray="68 14" stroke-opacity="0.85" />
+    <circle cx="52" cy="52" r="35" stroke="#C8A96B" stroke-width="0.8" stroke-opacity="0.45" />
+    <path d="M52 12L92 52L52 92L12 52L52 12Z" stroke="url(#silverGrad)" stroke-width="2" />
+    <path d="M30 61L52 32L74 61" stroke="url(#goldGrad)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M38 69H66" stroke="url(#platGrad)" stroke-width="1.8" stroke-linecap="round" />
+    <circle cx="52" cy="52" r="4.2" fill="#C8A96B" />
+  </g>
+
+  <!-- Title Lockup -->
+  <text x="600" y="206" text-anchor="middle" fill="#F4F3EF" font-family="Georgia, 'Times New Roman', serif" font-size="44" font-weight="500" letter-spacing="6">INVENTORYPULSE AI</text>
+  <text x="600" y="236" text-anchor="middle" fill="#C8A96B" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="500" letter-spacing="5">CLOUD DYNASTY · BEYOND BOUNDARIES. BEYOND TIME.</text>
+  <text x="600" y="290" text-anchor="middle" fill="#929CAB" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" letter-spacing="3.2">BUILT ON VISION · UNITED BY PURPOSE · DEFINED BY INFINITY</text>
+</svg>

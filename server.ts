@@ -73,7 +73,16 @@ declare global {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const publicDir = path.resolve(__dirname, __dirname.endsWith("dist") ? "../public" : "public");
+function resolvePublicDir(): string {
+  const candidates = [
+    path.resolve(process.cwd(), "public"),
+    path.resolve(__dirname, "public"),
+    path.resolve(__dirname, "../public"),
+  ];
+  return candidates.find((dir) => fs.existsSync(dir)) ?? path.resolve(process.cwd(), "public");
+}
+
+const publicDir = resolvePublicDir();
 
 const app = express();
 app.set("trust proxy", 1);
@@ -2189,11 +2198,12 @@ export function resetService(): InventoryPulseService {
 }
 
 export { app, auth, db, governance, policies, scheduler, service };
+export default app;
 
 const port = Number.parseInt(process.env.PORT ?? "3000", 10);
 const host = process.env.HOST ?? "0.0.0.0";
 
-if (process.env.NODE_ENV !== "test") {
+if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
   app.listen(port, host, () => {
     logEvent("info", "server_started", {
       url: `http://${host}:${port}`,

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -294,18 +295,31 @@ export class InventoryDatabase {
   readonly location: string;
 
   constructor(dbPath?: string) {
-    const resolved =
+    let resolved =
       dbPath ??
       (process.env.NODE_ENV === "test"
         ? ":memory:"
-        : process.env.DB_PATH?.trim() || path.resolve(process.cwd(), "data/inventorypulse.db"));
-
-    this.location = resolved;
+        : process.env.DB_PATH?.trim() ||
+          (process.env.VERCEL
+            ? path.join(os.tmpdir(), "inventorypulse.db")
+            : path.resolve(process.cwd(), "data/inventorypulse.db")));
 
     if (resolved !== ":memory:") {
-      const dir = path.dirname(path.resolve(resolved));
-      fs.mkdirSync(dir, { recursive: true });
+      try {
+        const dir = path.dirname(path.resolve(resolved));
+        fs.mkdirSync(dir, { recursive: true });
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException)?.code;
+        if (code === "EROFS" || code === "EACCES") {
+          resolved = path.join(os.tmpdir(), path.basename(resolved));
+          fs.mkdirSync(path.dirname(resolved), { recursive: true });
+        } else {
+          throw err;
+        }
+      }
     }
+
+    this.location = resolved;
 
     this.sqlite = new DatabaseSync(resolved);
     this.sqlite.exec("PRAGMA foreign_keys = ON;");

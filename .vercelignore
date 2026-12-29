@@ -1,0 +1,10 @@
+data/
+dist/
+tests/
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+docs/*.docx
+docs/*.pdf

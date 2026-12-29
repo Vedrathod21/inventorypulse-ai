@@ -4,6 +4,9 @@
   "description": "Continuous Shadow AI Discovery + Audit-Ready AI System Register · Cloud Dynasty",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "tsx server.ts",
     "build": "tsc",
