@@ -3,8 +3,8 @@ export const openApiSpec = {
   info: {
     title: "InventoryPulse AI — Enterprise Governance Platform",
     description:
-      "Continuous Shadow AI Discovery, Live Connectors, Configurable Policies, Background Scheduler & Alerts, Maturity & Relationship Graph, Change & Export Provenance History, SOC 2 & ISO/IEC 27001 Readiness, Compliance Questionnaires, SQLite WAL & PostgreSQL Sync · Cloud Dynasty",
-    version: "2.4.0",
+      "Continuous Shadow AI Discovery, Live Connectors, Configurable Policies, Background Scheduler & Alerts, Maturity & Relationship Graph, Change & Export Provenance History, SOC 2 & ISO/IEC 27001 Readiness, Compliance Questionnaires, Evidence Attachments, Organization Settings, Multi-Sheet Excel & Executive Reports, SQLite WAL & PostgreSQL Sync · Cloud Dynasty",
+    version: "2.5.0",
   },
   components: {
     securitySchemes: {
@@ -33,6 +33,7 @@ export const openApiSpec = {
       get: { summary: "List AI systems (optional shadow_only, status)", responses: { "200": { description: "Array of AISystem" } } },
       post: { summary: "Register or merge an AI system (admin, governor)", responses: { "200": { description: "Saved AISystem" } } },
     },
+    "/systems/query": { get: { summary: "Filtered, sorted, paginated AI system query (?search, risk_level, department, vendor, source, sort_by, sort_dir, limit, offset)", responses: { "200": { description: "Paginated systems payload" } } } },
     "/systems/bulk": { post: { summary: "Bulk remediate selected systems (admin, governor)", responses: { "200": { description: "Updated count" } } } },
     "/systems/{system_id}": {
       get: { summary: "Get AI system by ID", responses: { "200": { description: "AISystem" }, "404": { description: "Not found" } } },
@@ -72,6 +73,17 @@ export const openApiSpec = {
     "/snapshot": { get: { summary: "Get live inventory snapshot and gaps", responses: { "200": { description: "InventorySnapshot" } } } },
     "/audit/export": { get: { summary: "Export audit-ready JSON with enterprise summary and SHA-256 checksum header (admin, governor, auditor)", responses: { "200": { description: "AuditExportPayload" } } } },
     "/audit/export.csv": { get: { summary: "Export formula-safe CSV spreadsheet with SHA-256 checksum header (admin, governor, auditor)", responses: { "200": { description: "CSV download" } } } },
+    "/audit/export.xlsx": { get: { summary: "Export multi-sheet formula-safe Excel (.xlsx) audit workbook with SHA-256 checksum header", responses: { "200": { description: "Excel workbook download" } } } },
+    "/reports/executive": { get: { summary: "Deterministic Executive AI Governance Summary Report (?download=1 records provenance)", responses: { "200": { description: "ExecutiveReportPayload" } } } },
+    "/evidence": {
+      get: { summary: "List evidence attachments (?entity_type, entity_id)", responses: { "200": { description: "Array of EvidenceAttachment" } } },
+      post: { summary: "Attach URL (http/https only), document reference, or ticket evidence", responses: { "201": { description: "Created EvidenceAttachment" } } },
+    },
+    "/evidence/{id}": { delete: { summary: "Remove evidence attachment", responses: { "200": { description: "Deleted" } } } },
+    "/organization/settings": {
+      get: { summary: "Read workspace organization governance settings", responses: { "200": { description: "OrganizationSettings" } } },
+      patch: { summary: "Update workspace organization governance settings", responses: { "200": { description: "Updated OrganizationSettings" } } },
+    },
     "/exports/history": { get: { summary: "List recorded export provenance history and SHA-256 digests", responses: { "200": { description: "Array of ExportHistoryEntry" } } } },
     "/audit/import": { post: { summary: "Import or merge JSON register payload (admin, governor)", responses: { "200": { description: "Imported counts" } } } },
     "/connectors/github/scan": { post: { summary: "Execute live SSRF-safe GitHub REST manifest scan (requires GITHUB_TOKEN + GITHUB_REPO)", responses: { "200": { description: "Scan findings" }, "503": { description: "Connector not configured" } } } },

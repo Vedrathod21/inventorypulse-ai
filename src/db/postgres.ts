@@ -462,6 +462,46 @@ export async function syncSqliteToPostgres(sqliteDb: InventoryDatabase): Promise
         }
         tableCounts.compliance_assessments = qRows.length;
 
+        // 14. evidence_attachments
+        const evRows = sqliteDb.sqlite.prepare("SELECT * FROM evidence_attachments").all() as Array<Record<string, unknown>>;
+        for (const r of evRows) {
+          await client.query(
+            `INSERT INTO evidence_attachments (id, entity_type, entity_id, title, reference_type, reference_value, notes, added_by, created_at)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+             ON CONFLICT (id) DO NOTHING`,
+            [
+              r.id, r.entity_type, r.entity_id, r.title, r.reference_type,
+              r.reference_value, r.notes ?? null, r.added_by, r.created_at,
+            ],
+          );
+        }
+        tableCounts.evidence_attachments = evRows.length;
+
+        // 15. organization_settings
+        const orgRows = sqliteDb.sqlite.prepare("SELECT * FROM organization_settings").all() as Array<Record<string, unknown>>;
+        for (const r of orgRows) {
+          await client.query(
+            `INSERT INTO organization_settings (id, organization_name, default_framework_id, default_review_days, audit_retention_days, ai_officer_contact, environment_label, updated_by, updated_at)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+             ON CONFLICT (id) DO UPDATE SET
+               organization_name = EXCLUDED.organization_name,
+               default_framework_id = EXCLUDED.default_framework_id,
+               default_review_days = EXCLUDED.default_review_days,
+               audit_retention_days = EXCLUDED.audit_retention_days,
+               ai_officer_contact = EXCLUDED.ai_officer_contact,
+               environment_label = EXCLUDED.environment_label,
+               updated_by = EXCLUDED.updated_by,
+               updated_at = EXCLUDED.updated_at`,
+            [
+              r.id, r.organization_name, r.default_framework_id,
+              Number(r.default_review_days ?? 90), Number(r.audit_retention_days ?? 365),
+              r.ai_officer_contact ?? null, r.environment_label ?? "development",
+              r.updated_by ?? "system", r.updated_at,
+            ],
+          );
+        }
+        tableCounts.organization_settings = orgRows.length;
+
         await client.query("COMMIT");
       } catch (txErr) {
         await client.query("ROLLBACK");

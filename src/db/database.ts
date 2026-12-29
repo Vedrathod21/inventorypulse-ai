@@ -256,6 +256,37 @@ const MIGRATIONS: MigrationDef[] = [
       );
     `,
   },
+  {
+    version: 6,
+    name: "006_evidence_and_org_settings",
+    sql: `
+      CREATE TABLE IF NOT EXISTS evidence_attachments (
+        id TEXT PRIMARY KEY,
+        entity_type TEXT NOT NULL CHECK (entity_type IN ('system', 'vendor', 'incident', 'compliance')),
+        entity_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        reference_type TEXT NOT NULL CHECK (reference_type IN ('url', 'document_ref', 'ticket')),
+        reference_value TEXT NOT NULL,
+        notes TEXT,
+        added_by TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_evidence_entity ON evidence_attachments (entity_type, entity_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS organization_settings (
+        id TEXT PRIMARY KEY,
+        organization_name TEXT NOT NULL DEFAULT 'Cloud Dynasty Workspace',
+        default_framework_id TEXT NOT NULL DEFAULT 'eu_ai_act',
+        default_review_days INTEGER NOT NULL DEFAULT 90,
+        audit_retention_days INTEGER NOT NULL DEFAULT 365,
+        ai_officer_contact TEXT,
+        environment_label TEXT NOT NULL DEFAULT 'development',
+        updated_by TEXT NOT NULL DEFAULT 'system',
+        updated_at TEXT NOT NULL
+      );
+    `,
+  },
 ];
 
 export class InventoryDatabase {

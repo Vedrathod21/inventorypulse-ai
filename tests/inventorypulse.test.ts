@@ -404,7 +404,7 @@ const tests: Array<[string, () => void | Promise<void>]> = [
       try {
         const db1 = new InventoryDatabase(dbFile);
         const migrations = db1.listMigrations();
-        assert.equal(migrations.length, 5);
+        assert.equal(migrations.length, 6);
         const svc1 = new InventoryPulseService(new InventoryRepository(db1));
         const gov1 = new EnterpriseGovernanceStore(db1);
         const saved = svc1.register(createAISystem({ name: "Persisted Bot", owner: "Infra" }));
@@ -421,7 +421,7 @@ const tests: Array<[string, () => void | Promise<void>]> = [
 
         // Reopen DB from disk and verify durability and idempotent migrations
         const db2 = new InventoryDatabase(dbFile);
-        assert.equal(db2.listMigrations().length, 5);
+        assert.equal(db2.listMigrations().length, 6);
         const svc2 = new InventoryPulseService(new InventoryRepository(db2));
         const gov2 = new EnterpriseGovernanceStore(db2);
         assert.equal(svc2.get(saved.id)?.name, "Persisted Bot");
@@ -846,7 +846,7 @@ const tests: Array<[string, () => void | Promise<void>]> = [
 
       try {
         const h = (await (await fetch(`${base}/health`)).json()) as { migrations_applied: number; auth_enabled: boolean };
-        assert.equal(h.migrations_applied, 5);
+        assert.equal(h.migrations_applied, 6);
         assert.equal(h.auth_enabled, false);
 
         const pols = (await (await fetch(`${base}/policies`)).json()) as unknown[];
@@ -1255,6 +1255,135 @@ const tests: Array<[string, () => void | Promise<void>]> = [
         assert.equal(fwList.length, 6);
         assert.ok(fwList.some((f) => f.id === "soc_2"));
         assert.ok(fwList.some((f) => f.id === "iso_27001"));
+      } finally {
+        scheduler.stop();
+        server.close();
+      }
+    },
+  ],
+  [
+    "v2.5.0 HTTP routes deliver paginated queries, evidence attachments, org settings, executive report, and real .xlsx workbook",
+    async () => {
+      process.env.NODE_ENV = "test";
+      delete process.env.ENABLE_AUTH;
+      const { app, resetService, scheduler } = await import("../server.js");
+      resetService();
+
+      const server = await new Promise<import("node:http").Server>((resolve) => {
+        const s = app.listen(0, "127.0.0.1", () => resolve(s));
+      });
+      const addr = server.address() as import("node:net").AddressInfo;
+      const base = `http://127.0.0.1:${addr.port}`;
+
+      try {
+        // Seed 3 systems for filtering/pagination
+        for (const payload of [
+          { name: "Alpha Risk Tool", department: "Finance", risk_level: "high" },
+          { name: "Beta Support Bot", department: "Support", risk_level: "limited" },
+          { name: "Gamma Finance Agent", department: "Finance", risk_level: "high" },
+        ]) {
+          assert.equal(
+            (await fetch(`${base}/systems`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            })).status,
+            200,
+          );
+        }
+
+        // Paginated /systems/query
+        const qRes = await fetch(`${base}/systems/query?department=Finance&limit=1&offset=0&sort_by=name`);
+        assert.equal(qRes.status, 200);
+        const qJson = (await qRes.json()) as { items: Array<{ name: string }>; total: number; has_more: boolean };
+        assert.equal(qJson.total, 2);
+        assert.equal(qJson.items.length, 1);
+        assert.equal(qJson.items[0].name, "Alpha Risk Tool");
+        assert.equal(qJson.has_more, true);
+
+        const sysId = (
+          (await (await fetch(`${base}/systems`)).json()) as Array<{ id: string }>
+        )[0].id;
+
+        // Evidence blocks unsafe javascript: URL
+        const badEv = await fetch(`${base}/evidence`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            entity_type: "system",
+            entity_id: sysId,
+            title: "Bad Link",
+            reference_type: "url",
+            reference_value: "javascript:alert(1)",
+          }),
+        });
+        assert.equal(badEv.status, 422);
+
+        // Evidence accepts valid https URL and deletes cleanly
+        const okEv = await fetch(`${base}/evidence`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            entity_type: "system",
+            entity_id: sysId,
+            title: "DPIA PDF",
+            reference_type: "url",
+            reference_value: "https://example.org/dpia-2026.pdf",
+          }),
+        });
+        assert.equal(okEv.status, 201);
+        const ev = (await okEv.json()) as { id: string };
+        const evList = (await (await fetch(`${base}/evidence?entity_type=system&entity_id=${sysId}`)).json()) as unknown[];
+        assert.equal(evList.length, 1);
+
+        // Organization settings validation & persistence
+        const badOrg = await fetch(`${base}/organization/settings`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ default_review_days: 2 }),
+        });
+        assert.equal(badOrg.status, 422);
+
+        const okOrg = await fetch(`${base}/organization/settings`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            organization_name: "Cloud Dynasty Enterprise",
+            default_framework_id: "soc_2",
+            default_review_days: 60,
+            ai_officer_contact: "governance@clouddynasty.example",
+          }),
+        });
+        assert.equal(okOrg.status, 200);
+        const org = (await okOrg.json()) as { organization_name: string; default_review_days: number };
+        assert.equal(org.organization_name, "Cloud Dynasty Enterprise");
+        assert.equal(org.default_review_days, 60);
+
+        // Executive report
+        const execRes = await fetch(`${base}/reports/executive?download=1`);
+        assert.equal(execRes.status, 200);
+        assert.ok((execRes.headers.get("x-export-sha256") ?? "").length === 64);
+        const execJson = (await execRes.json()) as { organization: string; kpis: { total_systems: number } };
+        assert.equal(execJson.organization, "Cloud Dynasty Enterprise");
+        assert.equal(execJson.kpis.total_systems, 3);
+
+        // Real Excel (.xlsx) workbook check (PK zip header)
+        const xlsxRes = await fetch(`${base}/audit/export.xlsx`);
+        assert.equal(xlsxRes.status, 200);
+        assert.ok((xlsxRes.headers.get("x-export-sha256") ?? "").length === 64);
+        assert.ok(xlsxRes.headers.get("content-type")?.includes("spreadsheetml"));
+        const buf = Buffer.from(await xlsxRes.arrayBuffer());
+        assert.equal(buf[0], 0x50); // 'P'
+        assert.equal(buf[1], 0x4b); // 'K'
+        assert.ok(buf.length > 4000);
+
+        // Verify provenance recorded for executive_json + xlsx
+        const expHist = (await (await fetch(`${base}/exports/history`)).json()) as Array<{ format: string }>;
+        assert.ok(expHist.some((e) => e.format === "executive_json"));
+        assert.ok(expHist.some((e) => e.format === "xlsx"));
+
+        // Cleanup evidence
+        assert.equal((await fetch(`${base}/evidence/${ev.id}`, { method: "DELETE" })).status, 200);
       } finally {
         scheduler.stop();
         server.close();

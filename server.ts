@@ -53,6 +53,7 @@ import {
   type PolicySeverity,
 } from "./src/policies.js";
 import { InventoryRepository } from "./src/repository.js";
+import { buildExcelAuditWorkbook, buildExecutiveReport } from "./src/reports.js";
 import { evaluateSystemRisk } from "./src/riskEngine.js";
 import { MonitoringScheduler } from "./src/scheduler.js";
 import { InventoryPulseService, type SystemUpdatePatch } from "./src/service.js";
@@ -702,22 +703,111 @@ app.post("/systems", requireAuth, requireRole("admin", "governor"), (req: Reques
   res.json(saved);
 });
 
-app.get("/systems", requireAuth, (req: Request, res: Response) => {
-  const shadowOnly = parseBooleanParam(req.query.shadow_only, false);
-  const statusParam = req.query.status;
+function querySystems(query: Request["query"]): {
+  error?: string;
+  items: ReturnType<InventoryPulseService["listSystems"]>;
+  total: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
+} {
+  const shadowOnly = parseBooleanParam(query.shadow_only, false);
+  const statusParam = query.status;
   let statusFilter: SystemStatus | undefined;
-
   if (statusParam !== undefined && statusParam !== "") {
     if (!isSystemStatus(statusParam)) {
-      res.status(422).json({
-        detail: `Invalid status. Expected one of: ${Object.values(SystemStatus).join(", ")}`,
-      });
-      return;
+      return {
+        error: `Invalid status. Expected one of: ${Object.values(SystemStatus).join(", ")}`,
+        items: [],
+        total: 0,
+        limit: 100,
+        offset: 0,
+        has_more: false,
+      };
     }
     statusFilter = statusParam;
   }
 
-  res.json(service.listSystems(shadowOnly, statusFilter));
+  let rows = service.listSystems(shadowOnly, statusFilter);
+  const riskParam = typeof query.risk_level === "string" ? query.risk_level.trim() : "";
+  if (riskParam) {
+    if (!isRiskLevel(riskParam)) {
+      return {
+        error: `Invalid risk_level. Expected one of: ${Object.values(RiskLevel).join(", ")}`,
+        items: [],
+        total: 0,
+        limit: 100,
+        offset: 0,
+        has_more: false,
+      };
+    }
+    rows = rows.filter((s) => s.risk_level === riskParam);
+  }
+  const dept = typeof query.department === "string" ? query.department.trim().toLowerCase() : "";
+  if (dept) rows = rows.filter((s) => (s.department ?? "").toLowerCase().includes(dept));
+  const vendor = typeof query.vendor === "string" ? query.vendor.trim().toLowerCase() : "";
+  if (vendor) rows = rows.filter((s) => (s.vendor ?? "").toLowerCase().includes(vendor));
+  const source = typeof query.source === "string" ? query.source.trim().toLowerCase() : "";
+  if (source) rows = rows.filter((s) => s.discovery_source.toLowerCase() === source);
+  const search = typeof query.search === "string" ? query.search.trim().toLowerCase() : "";
+  if (search) {
+    rows = rows.filter((s) =>
+      [s.name, s.owner ?? "", s.department ?? "", s.vendor ?? "", s.purpose ?? "", ...(s.models_used ?? [])]
+        .join(" ")
+        .toLowerCase()
+        .includes(search),
+    );
+  }
+
+  const sortBy = typeof query.sort_by === "string" ? query.sort_by.trim() : "name";
+  const sortDir = String(query.sort_dir ?? "asc").toLowerCase() === "desc" ? -1 : 1;
+  rows = [...rows].sort((a, b) => {
+    if (sortBy === "risk_score") {
+      return (evaluateSystemRisk(a).score - evaluateSystemRisk(b).score) * sortDir;
+    }
+    if (sortBy === "risk_level") {
+      const order: Record<string, number> = { unknown: 0, minimal: 1, limited: 2, high: 3, unacceptable: 4 };
+      return ((order[a.risk_level] ?? 0) - (order[b.risk_level] ?? 0)) * sortDir;
+    }
+    if (sortBy === "last_seen") {
+      return String(a.last_seen ?? "").localeCompare(String(b.last_seen ?? "")) * sortDir;
+    }
+    return a.name.localeCompare(b.name) * sortDir;
+  });
+
+  const total = rows.length;
+  const hasLimit = query.limit !== undefined && query.limit !== "";
+  const limitRaw = hasLimit ? Number.parseInt(String(query.limit), 10) : Math.max(total, 1);
+  const limit = Number.isFinite(limitRaw) ? Math.min(500, Math.max(1, limitRaw)) : 100;
+  const offsetRaw = Number.parseInt(String(query.offset ?? "0"), 10);
+  const offset = Number.isFinite(offsetRaw) ? Math.max(0, offsetRaw) : 0;
+  const items = hasLimit || offset > 0 ? rows.slice(offset, offset + limit) : rows;
+  return { items, total, limit, offset, has_more: offset + items.length < total };
+}
+
+app.get("/systems/query", requireAuth, (req: Request, res: Response) => {
+  const result = querySystems(req.query);
+  if (result.error) {
+    res.status(422).json({ detail: result.error });
+    return;
+  }
+  res.json({
+    items: result.items,
+    total: result.total,
+    limit: result.limit,
+    offset: result.offset,
+    has_more: result.has_more,
+  });
+});
+
+app.get("/systems", requireAuth, (req: Request, res: Response) => {
+  const result = querySystems(req.query);
+  if (result.error) {
+    res.status(422).json({ detail: result.error });
+    return;
+  }
+  res.setHeader("X-Total-Count", String(result.total));
+  res.json(result.items);
 });
 
 app.post("/systems/bulk", requireAuth, requireRole("admin", "governor"), (req: Request, res: Response) => {
@@ -1695,13 +1785,191 @@ app.get("/audit/export", requireAuth, requireRole("admin", "governor", "auditor"
   res.json(payload);
 });
 
+app.get("/evidence", requireAuth, (req: Request, res: Response) => {
+  const entityType = typeof req.query.entity_type === "string" && req.query.entity_type.trim()
+    ? req.query.entity_type.trim()
+    : undefined;
+  const entityId = typeof req.query.entity_id === "string" && req.query.entity_id.trim()
+    ? req.query.entity_id.trim()
+    : undefined;
+  res.json(governance.listEvidence(entityType, entityId));
+});
+
+app.post("/evidence", requireAuth, requireRole("admin", "governor", "auditor"), (req: Request, res: Response) => {
+  const body = req.body as Record<string, unknown> | undefined;
+  const entityType = typeof body?.entity_type === "string" ? body.entity_type.trim() : "";
+  const entityId = typeof body?.entity_id === "string" ? body.entity_id.trim() : "";
+  const title = typeof body?.title === "string" ? body.title.trim() : "";
+  const refType = typeof body?.reference_type === "string" ? body.reference_type.trim() : "";
+  const refValue = typeof body?.reference_value === "string" ? body.reference_value.trim() : "";
+
+  if (!["system", "vendor", "incident", "compliance"].includes(entityType)) {
+    res.status(422).json({ detail: "Invalid entity_type. Expected: system, vendor, incident, compliance." });
+    return;
+  }
+  if (!["url", "document_ref", "ticket"].includes(refType)) {
+    res.status(422).json({ detail: "Invalid reference_type. Expected: url, document_ref, ticket." });
+    return;
+  }
+  if (!entityId || !title || !refValue) {
+    res.status(422).json({ detail: "Fields 'entity_id', 'title', and 'reference_value' are required." });
+    return;
+  }
+  if (refType === "url") {
+    try {
+      const u = new URL(refValue);
+      if (u.protocol !== "http:" && u.protocol !== "https:") {
+        res.status(422).json({ detail: "Evidence URLs must use http:// or https://." });
+        return;
+      }
+    } catch {
+      res.status(422).json({ detail: "Evidence URL is not a valid absolute URL." });
+      return;
+    }
+  }
+  const actor = getActor(req);
+  const created = governance.addEvidence({
+    entity_type: entityType as "system" | "vendor" | "incident" | "compliance",
+    entity_id: entityId,
+    title,
+    reference_type: refType as "url" | "document_ref" | "ticket",
+    reference_value: refValue,
+    notes: typeof body?.notes === "string" ? body.notes : null,
+    added_by: actor,
+  });
+  governance.recordAudit({
+    actor,
+    action: "evidence_attached",
+    entity_type: entityType === "compliance" ? "governance" : (entityType as "system" | "vendor" | "incident"),
+    entity_id: entityId,
+    entity_name: title,
+    summary: `Attached ${refType} evidence '${title}' to ${entityType}:${entityId}.`,
+  });
+  res.status(201).json(created);
+});
+
+app.delete("/evidence/:id", requireAuth, requireRole("admin", "governor"), (req: Request, res: Response) => {
+  const ok = governance.deleteEvidence(req.params.id);
+  if (!ok) {
+    res.status(404).json({ detail: "Evidence attachment not found." });
+    return;
+  }
+  governance.recordAudit({
+    actor: getActor(req),
+    action: "evidence_removed",
+    entity_type: "governance",
+    entity_id: req.params.id,
+    entity_name: req.params.id,
+    summary: "Removed evidence attachment reference.",
+  });
+  res.json({ deleted: true, id: req.params.id });
+});
+
+app.get("/organization/settings", requireAuth, (_req: Request, res: Response) => {
+  res.json(governance.getOrganizationSettings());
+});
+
+app.patch("/organization/settings", requireAuth, requireRole("admin", "governor"), (req: Request, res: Response) => {
+  const body = req.body as Record<string, unknown> | undefined;
+  if (!body || typeof body !== "object") {
+    res.status(422).json({ detail: "Request body must be a JSON object." });
+    return;
+  }
+  const patch: Parameters<typeof governance.updateOrganizationSettings>[0] = {};
+  if (typeof body.organization_name === "string") {
+    if (!body.organization_name.trim()) {
+      res.status(422).json({ detail: "organization_name cannot be empty." });
+      return;
+    }
+    patch.organization_name = body.organization_name.trim();
+  }
+  if (typeof body.default_framework_id === "string" && body.default_framework_id.trim()) {
+    patch.default_framework_id = body.default_framework_id.trim();
+  }
+  if (body.default_review_days !== undefined) {
+    const days = Number(body.default_review_days);
+    if (!Number.isInteger(days) || days < 7 || days > 365) {
+      res.status(422).json({ detail: "default_review_days must be an integer between 7 and 365." });
+      return;
+    }
+    patch.default_review_days = days;
+  }
+  if (body.audit_retention_days !== undefined) {
+    const ret = Number(body.audit_retention_days);
+    if (!Number.isInteger(ret) || ret < 30 || ret > 3650) {
+      res.status(422).json({ detail: "audit_retention_days must be an integer between 30 and 3650." });
+      return;
+    }
+    patch.audit_retention_days = ret;
+  }
+  if (body.ai_officer_contact !== undefined) {
+    patch.ai_officer_contact = typeof body.ai_officer_contact === "string" ? body.ai_officer_contact : null;
+  }
+  if (typeof body.environment_label === "string" && body.environment_label.trim()) {
+    patch.environment_label = body.environment_label.trim();
+  }
+  const actor = getActor(req);
+  const updated = governance.updateOrganizationSettings(patch, actor);
+  governance.recordAudit({
+    actor,
+    action: "organization_settings_updated",
+    entity_type: "governance",
+    entity_id: "default",
+    entity_name: updated.organization_name,
+    summary: `Updated organization governance settings (${Object.keys(patch).join(", ") || "no changes"}).`,
+  });
+  res.json(updated);
+});
+
+function buildLiveExecutiveReport() {
+  const org = governance.getOrganizationSettings();
+  const systems = service.listSystems();
+  const vendors = governance.listVendors();
+  const incidents = governance.listIncidents();
+  const frameworks = buildComplianceEvaluations(systems, vendors, incidents);
+  const violations = policies.evaluateViolations(systems, vendors);
+  const maturity = computeGovernanceMaturity({ systems, vendors, incidents, violations });
+  return buildExecutiveReport({
+    organization_name: org.organization_name,
+    environment_label: org.environment_label,
+    ai_officer_contact: org.ai_officer_contact,
+    systems,
+    vendors,
+    incidents,
+    frameworks,
+    violations,
+    maturity,
+    evidenceCount: governance.listEvidence().length,
+    questionnaireCount: governance.listQuestionnaireResponses().length,
+  });
+}
+
+app.get("/reports/executive", requireAuth, requireRole("admin", "governor", "auditor"), (req: Request, res: Response) => {
+  const report = buildLiveExecutiveReport();
+  const serialized = JSON.stringify(report);
+  const checksum = createHash("sha256").update(serialized).digest("hex");
+  if (String(req.query.download ?? "") === "1") {
+    governance.recordExport({
+      format: "executive_json",
+      report_version: "2.5.0",
+      actor: getActor(req),
+      record_count: report.kpis.total_systems,
+      filter_summary: "executive_summary",
+      checksum_sha256: checksum,
+    });
+    res.setHeader("Content-Disposition", 'attachment; filename="inventorypulse-executive-report.json"');
+  }
+  res.setHeader("X-Export-SHA256", checksum);
+  res.json(report);
+});
+
 app.get("/audit/export.csv", requireAuth, requireRole("admin", "governor", "auditor"), (req: Request, res: Response) => {
   const csv = service.exportAuditCsv();
   const checksum = createHash("sha256").update(csv).digest("hex");
   if (String(req.query.preview ?? "") !== "1") {
     governance.recordExport({
       format: "csv",
-      report_version: "2.4.0",
+      report_version: "2.5.0",
       actor: getActor(req),
       record_count: service.listSystems().length,
       filter_summary: "full_register",
@@ -1712,6 +1980,42 @@ app.get("/audit/export.csv", requireAuth, requireRole("admin", "governor", "audi
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", 'attachment; filename="inventorypulse-ai-register.csv"');
   res.send(csv);
+});
+
+app.get("/audit/export.xlsx", requireAuth, requireRole("admin", "governor", "auditor"), async (req: Request, res: Response) => {
+  try {
+    const systems = service.listSystems();
+    const vendors = governance.listVendors();
+    const incidents = governance.listIncidents();
+    const frameworks = buildComplianceEvaluations(systems, vendors, incidents);
+    const executive = buildLiveExecutiveReport();
+    const buffer = await buildExcelAuditWorkbook({
+      executive,
+      systems,
+      frameworks,
+      vendors,
+      incidents,
+      questionnaires: governance.listQuestionnaireResponses(),
+      evidence: governance.listEvidence(),
+    });
+    const checksum = createHash("sha256").update(buffer).digest("hex");
+    governance.recordExport({
+      format: "xlsx",
+      report_version: "2.5.0",
+      actor: getActor(req),
+      record_count: systems.length,
+      filter_summary: "multi_sheet_workbook",
+      checksum_sha256: checksum,
+    });
+    res.setHeader("X-Export-SHA256", checksum);
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", 'attachment; filename="inventorypulse-audit-workbook.xlsx"');
+    res.send(buffer);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Failed to generate Excel workbook";
+    logEvent("error", "excel_export_failed", { error: msg });
+    res.status(500).json({ detail: "Failed to generate Excel workbook." });
+  }
 });
 
 app.post("/audit/import", requireAuth, requireRole("admin", "governor"), (req: Request, res: Response) => {
@@ -1782,7 +2086,7 @@ if (process.env.NODE_ENV !== "test") {
       storage: db.location,
       migrations_applied: db.listMigrations().length,
       auth_enabled: isAuthEnabled(),
-      version: "2.4.0",
+      version: "2.5.0",
     });
   });
 }

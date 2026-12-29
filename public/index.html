@@ -742,10 +742,21 @@
 
               <div class="export-item">
                 <div>
-                  <h3>Governance Report</h3>
-                  <p>Print or save this view to PDF, or restore/merge a previously exported JSON register file.</p>
+                  <h3>Excel Workbook (.xlsx)</h3>
+                  <p>Multi-sheet formula-safe audit pack: Executive Summary, AI Systems, Compliance, Vendors, Incidents, Questionnaires &amp; Evidence.</p>
+                </div>
+                <div>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-dl-xlsx">Download Excel</button>
+                </div>
+              </div>
+
+              <div class="export-item">
+                <div>
+                  <h3>Governance &amp; Executive Reports</h3>
+                  <p>Download deterministic executive summary JSON, print/save PDF, or import/merge a JSON register.</p>
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" class="btn btn-sm" id="btn-dl-exec">Executive JSON</button>
                   <button type="button" class="btn btn-primary btn-sm" id="btn-print-report">Print / Save PDF</button>
                   <label class="btn btn-sm" style="cursor: pointer;">
                     Import JSON
@@ -1023,6 +1034,53 @@
                 </div>
               </section>
             </div>
+
+            <section class="panel" style="margin-top: 20px;">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Organization Governance Settings</h2>
+                  <p class="panel-sub">Workspace identity, default compliance framework, review cadence, and audit retention parameters.</p>
+                </div>
+              </div>
+              <div class="panel-body">
+                <form id="org-settings-form" class="form-grid">
+                  <div class="field">
+                    <label for="org-name">Organization name *</label>
+                    <input id="org-name" class="input" required />
+                  </div>
+                  <div class="field">
+                    <label for="org-env">Environment label</label>
+                    <input id="org-env" class="input" placeholder="development / staging / production" />
+                  </div>
+                  <div class="field">
+                    <label for="org-framework">Default framework</label>
+                    <select id="org-framework" class="select">
+                      <option value="eu_ai_act">EU AI Act</option>
+                      <option value="iso_42001">ISO/IEC 42001</option>
+                      <option value="nist_ai_rmf">NIST AI RMF</option>
+                      <option value="gdpr_ai">GDPR</option>
+                      <option value="soc_2">SOC 2</option>
+                      <option value="iso_27001">ISO/IEC 27001</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="org-officer">AI Governance Officer contact</label>
+                    <input id="org-officer" class="input" placeholder="ai-governance@company.com" />
+                  </div>
+                  <div class="field">
+                    <label for="org-review-days">Default review cycle (days)</label>
+                    <input id="org-review-days" type="number" class="input" min="7" max="365" value="90" />
+                  </div>
+                  <div class="field">
+                    <label for="org-retention-days">Audit retention (days)</label>
+                    <input id="org-retention-days" type="number" class="input" min="30" max="3650" value="365" />
+                  </div>
+                  <div class="field full">
+                    <button type="submit" class="btn btn-primary btn-sm">Save Organization Settings</button>
+                  </div>
+                </form>
+              </div>
+            </section>
           </section>
 
           <!-- INTELLIGENCE & RELATIONSHIP GRAPH -->
@@ -1260,6 +1318,31 @@
           <hr class="divider" />
           <div style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Change &amp; Risk History</div>
           <ul id="d-history" class="evidence-list"></ul>
+
+          <hr class="divider" />
+          <div style="font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px;">Evidence Attachments</div>
+          <div class="form-grid" style="margin-bottom: 10px;">
+            <div class="field">
+              <label for="ev-title">Evidence title</label>
+              <input id="ev-title" class="input" placeholder="e.g. DPIA Review 2026" />
+            </div>
+            <div class="field">
+              <label for="ev-type">Type</label>
+              <select id="ev-type" class="select">
+                <option value="url">URL (http/https)</option>
+                <option value="document_ref">Document Ref</option>
+                <option value="ticket">Ticket ID</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="ev-value">Reference / Link</label>
+              <input id="ev-value" class="input" placeholder="https://... or DOC-2026-014 or SEC-402" />
+            </div>
+            <div class="field full">
+              <button id="btn-attach-evidence" type="button" class="btn btn-sm">Attach Evidence</button>
+            </div>
+          </div>
+          <ul id="ev-attach-list" class="evidence-list"></ul>
         </div>
         <div class="drawer-footer">
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">

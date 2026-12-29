@@ -4,6 +4,20 @@
 
 All notable changes to the InventoryPulse AI platform are documented in this file.
 
+## [2.5.0] — Multi-Sheet Excel Exports, Executive Reports, Evidence Attachments, Org Settings & Paginated Queries
+
+### Added
+- **Database Migration 6 (`006_evidence_and_org_settings`)**: Added `evidence_attachments` and `organization_settings` tables in SQLite (`src/db/database.ts`), synchronized PostgreSQL DDL (`db/migrations/postgres/001_schema.sql`), and expanded `syncSqliteToPostgres` (`src/db/postgres.ts`) to sync all **15** domain tables transactionally.
+- **Multi-Sheet Excel Audit Workbook (`src/reports.ts`, `GET /audit/export.xlsx`)**: Generates a real formula-safe `.xlsx` workbook via `exceljs` containing 7 structured sheets (**Executive Summary**, **AI Systems**, **Compliance Readiness**, **Vendors**, **Incidents**, **Questionnaires**, **Evidence Attachments**) with `X-Export-SHA256` provenance tracking.
+- **Deterministic Executive Governance Report (`GET /reports/executive`)**: Consolidates live KPIs, shadow AI ratio, governance maturity score, 6 compliance framework scores, top risk systems, and prioritized remediation recommendations (`?download=1` records provenance).
+- **Evidence Attachments (`GET / POST /evidence`, `DELETE /evidence/:id`)**: Links external `http://` / `https://` URLs (blocks `javascript:` / `data:` schemes), document refs, or ticket IDs to systems, vendors, incidents, or compliance controls; surfaced inside the AI system detail drawer.
+- **Organization Governance Settings (`GET / PATCH /organization/settings`)**: Persists workspace name, environment label, default compliance framework, AI Governance Officer contact, review cycle days (`7–365`), and audit retention days (`30–3650`).
+- **Server-Side Filtering, Sorting & Pagination**: Extended `GET /systems` (backward-compatible array + `X-Total-Count` header) and added `GET /systems/query` (`{ items, total, limit, offset, has_more }`) supporting `search`, `risk_level`, `department`, `vendor`, `source`, `sort_by`, `sort_dir`, `limit`, and `offset`.
+- **UI & Docs**: Added **Download Excel** and **Executive JSON** actions in **Audit & Exports**, **Evidence Attachments** in the system drawer, **Organization Governance Settings** in **Policies & Monitoring**, bumped OpenAPI spec to `2.5.0`, and published `docs/CD_UAMMPIEO_V25_EVOLUTION_REPORT.md`.
+
+### Preserved
+- Default open preview mode (`ENABLE_AUTH=false`), all prior REST contracts, dual-theme safe-DOM rendering, and existing `/docs/*.docx` / `.pdf` specs remain intact.
+
 ## [2.4.0] — Provenance History, SOC 2 / ISO 27001, Questionnaires & Secret-Redacting Telemetry
 
 ### Added

@@ -1303,4 +1303,209 @@ export class EnterpriseGovernanceStore {
       updated_at: string;
     }>;
   }
+
+  addEvidence(input: {
+    entity_type: "system" | "vendor" | "incident" | "compliance";
+    entity_id: string;
+    title: string;
+    reference_type: "url" | "document_ref" | "ticket";
+    reference_value: string;
+    notes?: string | null;
+    added_by: string;
+  }): {
+    id: string;
+    entity_type: "system" | "vendor" | "incident" | "compliance";
+    entity_id: string;
+    title: string;
+    reference_type: "url" | "document_ref" | "ticket";
+    reference_value: string;
+    notes: string | null;
+    added_by: string;
+    created_at: string;
+  } {
+    const id = randomUUID();
+    const createdAt = utcNowIso();
+    const notes = input.notes?.trim() || null;
+    this.db.sqlite
+      .prepare(
+        `INSERT INTO evidence_attachments (id, entity_type, entity_id, title, reference_type, reference_value, notes, added_by, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        id,
+        input.entity_type,
+        input.entity_id,
+        input.title,
+        input.reference_type,
+        input.reference_value,
+        notes,
+        input.added_by,
+        createdAt,
+      );
+    return {
+      id,
+      entity_type: input.entity_type,
+      entity_id: input.entity_id,
+      title: input.title,
+      reference_type: input.reference_type,
+      reference_value: input.reference_value,
+      notes,
+      added_by: input.added_by,
+      created_at: createdAt,
+    };
+  }
+
+  listEvidence(entityType?: string, entityId?: string): Array<{
+    id: string;
+    entity_type: "system" | "vendor" | "incident" | "compliance";
+    entity_id: string;
+    title: string;
+    reference_type: "url" | "document_ref" | "ticket";
+    reference_value: string;
+    notes: string | null;
+    added_by: string;
+    created_at: string;
+  }> {
+    if (entityType && entityId) {
+      return this.db.sqlite
+        .prepare(
+          `SELECT * FROM evidence_attachments WHERE entity_type = ? AND entity_id = ? ORDER BY created_at DESC`,
+        )
+        .all(entityType, entityId) as unknown as Array<{
+        id: string;
+        entity_type: "system" | "vendor" | "incident" | "compliance";
+        entity_id: string;
+        title: string;
+        reference_type: "url" | "document_ref" | "ticket";
+        reference_value: string;
+        notes: string | null;
+        added_by: string;
+        created_at: string;
+      }>;
+    }
+    if (entityType) {
+      return this.db.sqlite
+        .prepare(`SELECT * FROM evidence_attachments WHERE entity_type = ? ORDER BY created_at DESC`)
+        .all(entityType) as unknown as Array<{
+        id: string;
+        entity_type: "system" | "vendor" | "incident" | "compliance";
+        entity_id: string;
+        title: string;
+        reference_type: "url" | "document_ref" | "ticket";
+        reference_value: string;
+        notes: string | null;
+        added_by: string;
+        created_at: string;
+      }>;
+    }
+    return this.db.sqlite
+      .prepare(`SELECT * FROM evidence_attachments ORDER BY created_at DESC LIMIT 200`)
+      .all() as unknown as Array<{
+      id: string;
+      entity_type: "system" | "vendor" | "incident" | "compliance";
+      entity_id: string;
+      title: string;
+      reference_type: "url" | "document_ref" | "ticket";
+      reference_value: string;
+      notes: string | null;
+      added_by: string;
+      created_at: string;
+    }>;
+  }
+
+  deleteEvidence(id: string): boolean {
+    const res = this.db.sqlite.prepare("DELETE FROM evidence_attachments WHERE id = ?").run(id);
+    return Number(res.changes ?? 0) > 0;
+  }
+
+  getOrganizationSettings(): {
+    id: string;
+    organization_name: string;
+    default_framework_id: string;
+    default_review_days: number;
+    audit_retention_days: number;
+    ai_officer_contact: string | null;
+    environment_label: string;
+    updated_by: string;
+    updated_at: string;
+  } {
+    const existing = this.db.sqlite
+      .prepare("SELECT * FROM organization_settings WHERE id = 'default'")
+      .get() as Record<string, unknown> | undefined;
+    if (existing) {
+      return {
+        id: String(existing.id),
+        organization_name: String(existing.organization_name),
+        default_framework_id: String(existing.default_framework_id),
+        default_review_days: Number(existing.default_review_days ?? 90),
+        audit_retention_days: Number(existing.audit_retention_days ?? 365),
+        ai_officer_contact: existing.ai_officer_contact ? String(existing.ai_officer_contact) : null,
+        environment_label: String(existing.environment_label ?? "development"),
+        updated_by: String(existing.updated_by ?? "system"),
+        updated_at: String(existing.updated_at),
+      };
+    }
+    const now = utcNowIso();
+    this.db.sqlite
+      .prepare(
+        `INSERT INTO organization_settings (id, organization_name, default_framework_id, default_review_days, audit_retention_days, ai_officer_contact, environment_label, updated_by, updated_at)
+         VALUES ('default', 'Cloud Dynasty Workspace', 'eu_ai_act', 90, 365, NULL, 'development', 'system', ?)`,
+      )
+      .run(now);
+    return {
+      id: "default",
+      organization_name: "Cloud Dynasty Workspace",
+      default_framework_id: "eu_ai_act",
+      default_review_days: 90,
+      audit_retention_days: 365,
+      ai_officer_contact: null,
+      environment_label: "development",
+      updated_by: "system",
+      updated_at: now,
+    };
+  }
+
+  updateOrganizationSettings(
+    patch: {
+      organization_name?: string;
+      default_framework_id?: string;
+      default_review_days?: number;
+      audit_retention_days?: number;
+      ai_officer_contact?: string | null;
+      environment_label?: string;
+    },
+    actor: string,
+  ): ReturnType<EnterpriseGovernanceStore["getOrganizationSettings"]> {
+    const cur = this.getOrganizationSettings();
+    const next = {
+      ...cur,
+      organization_name: patch.organization_name?.trim() || cur.organization_name,
+      default_framework_id: patch.default_framework_id?.trim() || cur.default_framework_id,
+      default_review_days: patch.default_review_days ?? cur.default_review_days,
+      audit_retention_days: patch.audit_retention_days ?? cur.audit_retention_days,
+      ai_officer_contact:
+        patch.ai_officer_contact !== undefined ? patch.ai_officer_contact?.trim() || null : cur.ai_officer_contact,
+      environment_label: patch.environment_label?.trim() || cur.environment_label,
+      updated_by: actor,
+      updated_at: utcNowIso(),
+    };
+    this.db.sqlite
+      .prepare(
+        `UPDATE organization_settings
+         SET organization_name = ?, default_framework_id = ?, default_review_days = ?, audit_retention_days = ?,
+             ai_officer_contact = ?, environment_label = ?, updated_by = ?, updated_at = ?
+         WHERE id = 'default'`,
+      )
+      .run(
+        next.organization_name,
+        next.default_framework_id,
+        next.default_review_days,
+        next.audit_retention_days,
+        next.ai_officer_contact,
+        next.environment_label,
+        next.updated_by,
+        next.updated_at,
+      );
+    return next;
+  }
 }

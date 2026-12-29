@@ -43,6 +43,7 @@
     activeSystemHistory: [],
     exportHistory: [],
     questionnaires: [],
+    orgSettings: null,
     editingVendorId: null,
   };
 
@@ -341,6 +342,7 @@
         dbStatus,
         exportHistory,
         questionnaires,
+        orgSettings,
       ] = await Promise.all([
         api("/snapshot"),
         api("/analytics"),
@@ -362,6 +364,7 @@
         api("/db/status"),
         canAudit ? api("/exports/history?limit=40") : Promise.resolve([]),
         api("/compliance/questionnaires"),
+        api("/organization/settings"),
       ]);
 
       state.snapshot = snap;
@@ -385,6 +388,7 @@
       state.dbStatus = dbStatus;
       state.exportHistory = exportHistory || [];
       state.questionnaires = questionnaires || [];
+      state.orgSettings = orgSettings || null;
 
       const validIds = new Set(state.systems.map((s) => s.id));
       for (const id of Array.from(state.selectedIds)) {
@@ -1235,6 +1239,18 @@
       document.getElementById("sched-code").checked = Boolean(sched.include_code);
       document.getElementById("sched-saas").checked = Boolean(sched.include_saas);
       document.getElementById("sched-api").checked = Boolean(sched.include_api);
+    }
+    const org = state.orgSettings;
+    const orgNameEl = document.getElementById("org-name");
+    if (org && orgNameEl) {
+      orgNameEl.value = org.organization_name || "";
+      document.getElementById("org-env").value = org.environment_label || "development";
+      document.getElementById("org-framework").value = org.default_framework_id || "eu_ai_act";
+      document.getElementById("org-officer").value = org.ai_officer_contact || "";
+      document.getElementById("org-review-days").value = String(org.default_review_days ?? 90);
+      document.getElementById("org-retention-days").value = String(org.audit_retention_days ?? 365);
+    }
+    if (sched) {
       document.getElementById("scheduler-status-sub").textContent = sched.enabled
         ? `Active — runs every ${sched.frequency_minutes} min. Next run: ${sched.next_run_at ? formatDateTime(sched.next_run_at) : "scheduled"}.`
         : "Scheduled scans remain paused until enabled.";
@@ -1681,6 +1697,61 @@
         histList.appendChild(el("li", { text: "Unable to load change history." }));
       }
     }
+
+    await loadSystemEvidence(sys.id);
+  }
+
+  async function loadSystemEvidence(systemId) {
+    const list = document.getElementById("ev-attach-list");
+    if (!list) return;
+    list.replaceChildren();
+    list.appendChild(el("li", { text: "Loading evidence attachments…" }));
+    try {
+      const items = await api(`/evidence?entity_type=system&entity_id=${encodeURIComponent(systemId)}`);
+      list.replaceChildren();
+      if (!items.length) {
+        list.appendChild(el("li", { text: "No evidence attachments added yet." }));
+        return;
+      }
+      for (const item of items) {
+        const rowChildren = [
+          el("span", { text: `[${item.reference_type}] ${item.title}: ` }),
+        ];
+        if (item.reference_type === "url" && /^https?:\/\//i.test(item.reference_value)) {
+          rowChildren.push(
+            el("a", {
+              href: item.reference_value,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              text: item.reference_value,
+            }),
+          );
+        } else {
+          rowChildren.push(el("span", { className: "mono", text: item.reference_value }));
+        }
+        rowChildren.push(
+          el("button", {
+            type: "button",
+            className: "btn btn-sm",
+            style: "margin-left: 8px; padding: 1px 6px; font-size: 11px;",
+            text: "Remove",
+            onclick: async () => {
+              try {
+                await api(`/evidence/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+                await loadSystemEvidence(systemId);
+                showToast("Evidence attachment removed");
+              } catch (err) {
+                showToast(err.message, true);
+              }
+            },
+          }),
+        );
+        list.appendChild(el("li", {}, rowChildren));
+      }
+    } catch {
+      list.replaceChildren();
+      list.appendChild(el("li", { text: "Unable to load evidence attachments." }));
+    }
   }
 
   function openCreateDrawer() {
@@ -1997,6 +2068,97 @@
       try {
         state.exportHistory = await api("/exports/history?limit=40");
         renderAudit();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  }
+  const dlXlsxBtn = document.getElementById("btn-dl-xlsx");
+  if (dlXlsxBtn) {
+    dlXlsxBtn.addEventListener("click", async () => {
+      try {
+        const res = await fetch("/audit/export.xlsx", { headers: authHeaders() });
+        if (!res.ok) throw new Error(`Excel export failed (${res.status})`);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `inventorypulse-audit-workbook-${new Date().toISOString().slice(0, 10)}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(url);
+        await refreshAll();
+        showToast("Downloaded multi-sheet Excel audit workbook");
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  }
+  const dlExecBtn = document.getElementById("btn-dl-exec");
+  if (dlExecBtn) {
+    dlExecBtn.addEventListener("click", async () => {
+      try {
+        const data = await api("/reports/executive?download=1");
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `inventorypulse-executive-report-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        await refreshAll();
+        showToast("Downloaded executive governance report");
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  }
+  const attachEvBtn = document.getElementById("btn-attach-evidence");
+  if (attachEvBtn) {
+    attachEvBtn.addEventListener("click", async () => {
+      if (!state.activeSystemId) return;
+      const title = document.getElementById("ev-title").value.trim();
+      const refType = document.getElementById("ev-type").value;
+      const refValue = document.getElementById("ev-value").value.trim();
+      if (!title || !refValue) {
+        showToast("Enter both evidence title and reference/link", true);
+        return;
+      }
+      try {
+        await api("/evidence", {
+          method: "POST",
+          body: JSON.stringify({
+            entity_type: "system",
+            entity_id: state.activeSystemId,
+            title,
+            reference_type: refType,
+            reference_value: refValue,
+          }),
+        });
+        document.getElementById("ev-title").value = "";
+        document.getElementById("ev-value").value = "";
+        await loadSystemEvidence(state.activeSystemId);
+        showToast("Evidence attachment saved");
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  }
+  const orgForm = document.getElementById("org-settings-form");
+  if (orgForm) {
+    orgForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const payload = {
+          organization_name: document.getElementById("org-name").value.trim(),
+          environment_label: document.getElementById("org-env").value.trim(),
+          default_framework_id: document.getElementById("org-framework").value,
+          ai_officer_contact: document.getElementById("org-officer").value.trim() || null,
+          default_review_days: Number.parseInt(document.getElementById("org-review-days").value, 10),
+          audit_retention_days: Number.parseInt(document.getElementById("org-retention-days").value, 10),
+        };
+        await api("/organization/settings", { method: "PATCH", body: JSON.stringify(payload) });
+        await refreshAll();
+        showToast("Organization governance settings saved");
       } catch (err) {
         showToast(err.message, true);
       }
