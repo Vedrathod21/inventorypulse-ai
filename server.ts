@@ -2159,13 +2159,23 @@ app.get("/openapi.json", (_req: Request, res: Response) => {
 });
 
 app.get("/docs", (_req: Request, res: Response) => {
-  res.sendFile(path.join(publicDir, "docs.html"));
+  const docsFile = path.join(publicDir, "docs.html");
+  if (fs.existsSync(docsFile)) {
+    res.sendFile(docsFile);
+    return;
+  }
+  res.redirect(302, "/docs.html");
 });
 
 app.use(express.static(publicDir));
 
 app.get("/", (_req: Request, res: Response) => {
-  res.sendFile(path.join(publicDir, "index.html"));
+  const indexFile = path.join(publicDir, "index.html");
+  if (fs.existsSync(indexFile)) {
+    res.sendFile(indexFile);
+    return;
+  }
+  res.redirect(302, "/index.html");
 });
 
 // Safe global error handler (never leaks stack traces or DB internals)
