@@ -1,0 +1,301 @@
+{
+  "brand": "Cloud Dynasty \u00b7 InventoryPulse AI",
+  "generated_at": "2026-12-28T18:13:49.123002+00:00",
+  "audit_ready": false,
+  "summary": {
+    "total_systems": 8,
+    "shadow_count": 4,
+    "embedded_count": 3,
+    "by_risk": {
+      "unknown": 1,
+      "limited": 7
+    },
+    "by_status": {
+      "discovered": 2,
+      "under_review": 1,
+      "shadow": 4,
+      "approved": 1
+    },
+    "gaps": [
+      "Unclassified risk: Internal Embedding Service",
+      "Missing owner: Notion AI Workspace",
+      "Never audited: Notion AI Workspace",
+      "Missing owner: Salesforce Einstein Summaries",
+      "Never audited: Salesforce Einstein Summaries",
+      "Never audited: HR Resume Ranker",
+      "Missing owner: Internal RAG Chatbot (unregistered)",
+      "Never audited: Internal RAG Chatbot (unregistered)",
+      "Never audited: Official Customer Support Agent"
+    ]
+  },
+  "systems": [
+    {
+      "id": "0017282e-4811-4269-9efb-28f8c2cf91df",
+      "name": "Internal Embedding Service",
+      "description": null,
+      "owner": "Platform",
+      "department": null,
+      "vendor": null,
+      "version": null,
+      "risk_level": "unknown",
+      "status": "discovered",
+      "discovery_source": "api_telemetry",
+      "is_shadow": false,
+      "is_embedded": false,
+      "eu_ai_act_category": null,
+      "purpose": null,
+      "data_categories": [],
+      "endpoints": [
+        "embeddings.internal.corp/v1"
+      ],
+      "models_used": [
+        "text-embedding-3-large"
+      ],
+      "last_seen": "2026-12-28T18:13:49.107130+00:00",
+      "first_discovered": "2026-12-28T18:13:49.107131+00:00",
+      "last_audited": null,
+      "evidence": [
+        "telemetry:2026-12-28T18:13:49.107121+00:00",
+        "embeddings.internal.corp/v1"
+      ],
+      "tags": [
+        "api-telemetry"
+      ],
+      "compliance_notes": null
+    },
+    {
+      "id": "994d7422-8ab0-48e4-8915-26d4ca7ae725",
+      "name": "Unknown OpenAI Proxy",
+      "description": null,
+      "owner": "Security / AI Governance",
+      "department": null,
+      "vendor": null,
+      "version": null,
+      "risk_level": "limited",
+      "status": "under_review",
+      "discovery_source": "api_telemetry",
+      "is_shadow": false,
+      "is_embedded": false,
+      "eu_ai_act_category": "limited",
+      "purpose": null,
+      "data_categories": [],
+      "endpoints": [
+        "api.openai.com/v1/chat/completions"
+      ],
+      "models_used": [
+        "gpt-4o"
+      ],
+      "last_seen": "2026-12-28T18:13:49.107116+00:00",
+      "first_discovered": "2026-12-28T18:13:49.107117+00:00",
+      "last_audited": "2026-12-28T18:13:49.121013+00:00",
+      "evidence": [
+        "telemetry:2026-12-28T18:13:49.107107+00:00",
+        "api.openai.com/v1/chat/completions"
+      ],
+      "tags": [
+        "api-telemetry"
+      ],
+      "compliance_notes": null
+    },
+    {
+      "id": "3b031376-4fc9-49f6-9784-ac19196cd42d",
+      "name": "GitHub Copilot Org",
+      "description": null,
+      "owner": "Engineering",
+      "department": null,
+      "vendor": "GitHub / Microsoft",
+      "version": null,
+      "risk_level": "limited",
+      "status": "discovered",
+      "discovery_source": "saas_scan",
+      "is_shadow": false,
+      "is_embedded": true,
+      "eu_ai_act_category": "limited",
+      "purpose": "Code completion",
+      "data_categories": [
+        "source_code"
+      ],
+      "endpoints": [],
+      "models_used": [],
+      "last_seen": "2026-12-28T18:13:49.107094+00:00",
+      "first_discovered": "2026-12-28T18:13:49.107095+00:00",
+      "last_audited": null,
+      "evidence": [
+        "saas_scan:2026-12-28T18:13:49.107083+00:00",
+        "vendor:GitHub / Microsoft"
+      ],
+      "tags": [
+        "saas",
+        "embedded-ai"
+      ],
+      "compliance_notes": null
+    },
+    {
+      "id": "107a3097-cf33-4daa-8260-92b8052e2c81",
+      "name": "Notion AI Workspace",
+      "description": null,
+      "owner": null,
+      "department": null,
+      "vendor": "Notion",
+      "version": null,
+      "risk_level": "limited",
+      "status": "shadow",
+      "discovery_source": "saas_scan",
+      "is_shadow": true,
+      "is_embedded": true,
+      "eu_ai_act_category": "limited",
+      "purpose": "Document generation and Q&A",
+      "data_categories": [
+        "internal_docs",
+        "knowledge_base"
+      ],
+      "endpoints": [],
+      "models_used": [],
+      "last_seen": "2026-12-28T18:13:49.107077+00:00",
+      "first_discovered": "2026-12-28T18:13:49.107077+00:00",
+      "last_audited": null,
+      "evidence": [
+        "saas_scan:2026-12-28T18:13:49.107060+00:00",
+        "vendor:Notion"
+      ],
+      "tags": [
+        "saas",
+        "embedded-ai"
+      ],
+      "compliance_notes": null
+    },
+    {
+      "id": "9fb97f9c-13ac-44a3-b278-63f42e69bb7b",
+      "name": "Salesforce Einstein Summaries",
+      "description": null,
+      "owner": null,
+      "department": null,
+      "vendor": "Salesforce",
+      "version": null,
+      "risk_level": "limited",
+      "status": "shadow",
+      "discovery_source": "saas_scan",
+      "is_shadow": true,
+      "is_embedded": true,
+      "eu_ai_act_category": "limited",
+      "purpose": "Email & case summarization",
+      "data_categories": [
+        "customer_communication",
+        "crm_data"
+      ],
+      "endpoints": [],
+      "models_used": [],
+      "last_seen": "2026-12-28T18:13:49.107054+00:00",
+      "first_discovered": "2026-12-28T18:13:49.107055+00:00",
+      "last_audited": null,
+      "evidence": [
+        "saas_scan:2026-12-28T18:13:49.107041+00:00",
+        "vendor:Salesforce"
+      ],
+      "tags": [
+        "saas",
+        "embedded-ai"
+      ],
+      "compliance_notes": null
+    },
+    {
+      "id": "f77c7230-f4b6-48ab-a86d-4949f21dc7ac",
+      "name": "HR Resume Ranker",
+      "description": "Detected in code path: apps/hr/ranking.py",
+      "owner": "hr-platform",
+      "department": null,
+      "vendor": null,
+      "version": null,
+      "risk_level": "limited",
+      "status": "shadow",
+      "discovery_source": "code_scan",
+      "is_shadow": true,
+      "is_embedded": false,
+      "eu_ai_act_category": "limited",
+      "purpose": null,
+      "data_categories": [],
+      "endpoints": [],
+      "models_used": [
+        "claude-3-haiku"
+      ],
+      "last_seen": "2026-12-28T18:13:49.107020+00:00",
+      "first_discovered": "2026-12-28T18:13:49.107021+00:00",
+      "last_audited": null,
+      "evidence": [
+        "anthropic SDK",
+        "candidate scoring",
+        "scanned_at:2026-12-28T18:13:49.107005+00:00"
+      ],
+      "tags": [
+        "code-scan",
+        "shadow-ai"
+      ],
+      "compliance_notes": null
+    },
+    {
+      "id": "facee369-1524-4610-8fa5-ee5e3f9b60b1",
+      "name": "Internal RAG Chatbot (unregistered)",
+      "description": "Detected in code path: services/support/rag_bot.py",
+      "owner": null,
+      "department": null,
+      "vendor": null,
+      "version": null,
+      "risk_level": "limited",
+      "status": "shadow",
+      "discovery_source": "code_scan",
+      "is_shadow": true,
+      "is_embedded": false,
+      "eu_ai_act_category": "limited",
+      "purpose": null,
+      "data_categories": [],
+      "endpoints": [],
+      "models_used": [
+        "gpt-4o-mini",
+        "text-embedding-3-small"
+      ],
+      "last_seen": "2026-12-28T18:13:49.106993+00:00",
+      "first_discovered": "2026-12-28T18:13:49.106993+00:00",
+      "last_audited": null,
+      "evidence": [
+        "openai import",
+        "vector store calls",
+        "scanned_at:2026-12-28T18:13:49.106923+00:00"
+      ],
+      "tags": [
+        "code-scan",
+        "shadow-ai"
+      ],
+      "compliance_notes": null
+    },
+    {
+      "id": "bc61eaf3-225e-4308-ae01-755e8dbd947f",
+      "name": "Official Customer Support Agent",
+      "description": null,
+      "owner": "CX Platform",
+      "department": "Customer Experience",
+      "vendor": "Internal",
+      "version": null,
+      "risk_level": "limited",
+      "status": "approved",
+      "discovery_source": "manual",
+      "is_shadow": false,
+      "is_embedded": false,
+      "eu_ai_act_category": "limited",
+      "purpose": "Tier-1 support triage",
+      "data_categories": [],
+      "endpoints": [],
+      "models_used": [
+        "gpt-4o"
+      ],
+      "last_seen": "2026-12-28T18:13:49.105458+00:00",
+      "first_discovered": "2026-12-28T18:13:49.105468+00:00",
+      "last_audited": null,
+      "evidence": [],
+      "tags": [
+        "approved",
+        "production"
+      ],
+      "compliance_notes": null
+    }
+  ]
+}
