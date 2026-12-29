@@ -405,8 +405,11 @@
               <div class="panel-header">
                 <div>
                   <h2 class="panel-title">Connector Registry</h2>
-                  <p class="panel-sub">Live status depends on configured server environment credentials.</p>
+                  <p class="panel-sub">Live readiness across built-in scanners, public GitHub repos, uploaded exports, and configured server environment variables.</p>
                 </div>
+              </div>
+              <div class="panel-body" style="padding-bottom: 8px;">
+                <div id="diagnostics-summary" class="notice-line mono">Checking connector &amp; storage readiness…</div>
               </div>
               <div class="table-wrap">
                 <table>
@@ -428,7 +431,7 @@
               <div class="panel-header">
                 <div>
                   <h2 class="panel-title">Live Discovery Workbench</h2>
-                  <p class="panel-sub">Execute real, non-simulated discovery across workspace files, SSO/procurement vendor exports, and API gateway logs.</p>
+                  <p class="panel-sub">Execute real, non-simulated discovery across local workspace files, public GitHub repositories, uploaded SSO/vendor exports, and API gateway logs.</p>
                 </div>
               </div>
               <div class="panel-body">
@@ -447,12 +450,29 @@
 
                   <div class="export-item">
                     <div>
+                      <h3>GitHub Repository Scan</h3>
+                      <p>Scans any public <code>owner/repo</code> directly (no token needed) or private repos when <code>GITHUB_TOKEN</code> is set on server.</p>
+                    </div>
+                    <form id="github-scan-form" class="stack" style="gap: 8px;">
+                      <input id="github-repo-input" class="input" placeholder="owner/repo (e.g. Vedrathod21/inventorypulse-ai)" />
+                      <input id="github-branch-input" class="input" placeholder="Optional branch (auto-detects default)" />
+                      <button type="submit" class="btn btn-primary btn-sm" id="btn-run-github-scan">Scan GitHub Repo</button>
+                    </form>
+                    <div id="github-scan-result" class="notice-line mono"></div>
+                  </div>
+
+                  <div class="export-item">
+                    <div>
                       <h3>SaaS SSO / Vendor Catalog</h3>
-                      <p>Paste real CSV, JSON, or newline vendor lists to match 17 known embedded-AI SaaS products.</p>
+                      <p>Upload or paste real CSV/JSON exports (Okta, Entra, Slack, Notion) to match 25 embedded-AI SaaS products.</p>
                     </div>
                     <form id="saas-import-form" class="stack" style="gap: 8px;">
                       <textarea id="saas-import-data" class="textarea" rows="3" placeholder="name,owner&#10;Salesforce,Sales Ops&#10;Notion,Product&#10;Zoom,IT"></textarea>
                       <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <label class="btn btn-sm" style="cursor: pointer;">
+                          Load File
+                          <input id="saas-file-input" type="file" accept=".csv,.json,.txt" hidden />
+                        </label>
                         <button type="submit" class="btn btn-primary btn-sm" id="btn-run-saas-import">Analyze &amp; Import</button>
                         <button type="button" class="btn btn-sm" id="btn-probe-saas-live">Probe Slack/Notion</button>
                       </div>
@@ -463,11 +483,17 @@
                   <div class="export-item">
                     <div>
                       <h3>API Gateway Log Analyzer</h3>
-                      <p>Paste real JSONL, Envoy, Kong, or text outbound logs to detect 15 AI provider endpoints.</p>
+                      <p>Upload or paste real JSONL, Envoy, Kong, or text outbound logs to detect 15 AI provider endpoints.</p>
                     </div>
                     <form id="telemetry-scan-form" class="stack" style="gap: 8px;">
                       <textarea id="telemetry-logs-input" class="textarea" rows="3" placeholder="POST https://api.openai.com/v1/chat/completions model=gpt-4o&#10;GET https://api.anthropic.com/v1/messages"></textarea>
-                      <button type="submit" class="btn btn-primary btn-sm" id="btn-run-telemetry-scan">Analyze Gateway Logs</button>
+                      <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <label class="btn btn-sm" style="cursor: pointer;">
+                          Load Log File
+                          <input id="telemetry-file-input" type="file" accept=".log,.jsonl,.json,.txt,.csv" hidden />
+                        </label>
+                        <button type="submit" class="btn btn-primary btn-sm" id="btn-run-telemetry-scan">Analyze Gateway Logs</button>
+                      </div>
                     </form>
                     <div id="telemetry-scan-result" class="notice-line mono"></div>
                   </div>

@@ -340,6 +340,7 @@
         maturity,
         graph,
         dbStatus,
+        diagnostics,
         exportHistory,
         questionnaires,
         orgSettings,
@@ -362,6 +363,7 @@
         api("/intelligence/maturity"),
         api("/intelligence/graph"),
         api("/db/status"),
+        api("/connectors/diagnostics"),
         canAudit ? api("/exports/history?limit=40") : Promise.resolve([]),
         api("/compliance/questionnaires"),
         api("/organization/settings"),
@@ -386,6 +388,7 @@
       state.maturity = maturity;
       state.graph = graph;
       state.dbStatus = dbStatus;
+      state.diagnostics = diagnostics || null;
       state.exportHistory = exportHistory || [];
       state.questionnaires = questionnaires || [];
       state.orgSettings = orgSettings || null;
@@ -757,14 +760,30 @@
   }
 
   function renderDiscovery() {
+    const diagBox = document.getElementById("diagnostics-summary");
+    if (diagBox && state.diagnostics) {
+      const st = state.diagnostics.storage || {};
+      const co = state.diagnostics.connectors || {};
+      const envParts = [
+        `Storage: ${st.sqlite_wal_active ? "SQLite WAL live" : "offline"}`,
+        `Postgres: ${st.postgres_configured ? `ready (${st.postgres_host || "configured"})` : "unconfigured (SQL dump ready)"}`,
+        `Public GitHub: ready`,
+        `Slack token: ${co.saas_catalog_live?.slack_configured ? "configured" : "unset"}`,
+        `Notion token: ${co.saas_catalog_live?.notion_configured ? "configured" : "unset"}`,
+      ];
+      diagBox.textContent = envParts.join(" · ");
+    }
+
     const connBody = document.getElementById("connectors-body");
     connBody.replaceChildren();
     for (const c of state.connectors) {
       const modeLabel =
         c.mode === "live_ready"
-          ? "Live (configured)"
+          ? "Live (ready)"
           : c.mode === "live_unconfigured"
-            ? "Live (not configured)"
+            ? c.id === "github_live"
+              ? "Public ready / Env unset"
+              : "Awaiting server env"
             : "Simulated adapter";
       const modeCls =
         c.mode === "live_ready" ? "state-ok" : c.mode === "live_unconfigured" ? "state-muted" : "state-warn";
@@ -776,14 +795,22 @@
           className: "btn btn-sm",
           text: "Scan GitHub Repo",
           onClick: async () => {
+            const repoInput = document.getElementById("github-repo-input")?.value.trim();
+            const branchInput = document.getElementById("github-branch-input")?.value.trim();
             try {
-              const res = await api("/connectors/github/scan", { method: "POST", body: JSON.stringify({}) });
+              const res = await api("/connectors/github/scan", {
+                method: "POST",
+                body: JSON.stringify({
+                  repo: repoInput || undefined,
+                  branch: branchInput || undefined,
+                }),
+              });
               await refreshAll({ persistBackup: true });
               showToast(
                 `GitHub scan complete: ${res.findings?.length ?? 0} findings (${res.new_systems ?? 0} new, ${res.updated_systems ?? 0} merged)`,
               );
             } catch (err) {
-              showToast(err.message || "GitHub connector not configured", true);
+              showToast(err.message || "Enter owner/repo in GitHub Workbench or configure GITHUB_REPO", true);
             }
           },
         });
@@ -810,6 +837,25 @@
         });
         scanBtn.disabled = !canMutate;
         actionCell.appendChild(scanBtn);
+      } else if (c.id === "slack_live" || c.id === "notion_live") {
+        const probeBtn = el("button", {
+          type: "button",
+          className: "btn btn-sm",
+          text: "Probe API",
+          onClick: async () => {
+            try {
+              const res = await api("/connectors/saas/probe-live", { method: "POST" });
+              const msg = (res.providers || [])
+                .map((p) => `${p.provider}: ${p.connected ? "connected" : p.configured ? "auth failed" : "not configured"}`)
+                .join(" · ");
+              showToast(msg || "Checked Slack/Notion tokens");
+            } catch (err) {
+              showToast(err.message || "Probe failed", true);
+            }
+          },
+        });
+        probeBtn.disabled = !canMutate;
+        actionCell.appendChild(probeBtn);
       } else if (c.id === "saas_catalog_live" || c.id === "telemetry_log_live") {
         actionCell.appendChild(el("span", { className: "cell-sub", text: "Use Workbench" }));
       } else {
@@ -2598,6 +2644,40 @@
     }
   });
 
+  const ghForm = document.getElementById("github-scan-form");
+  if (ghForm) {
+    ghForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const repo = document.getElementById("github-repo-input").value.trim();
+      const branch = document.getElementById("github-branch-input").value.trim();
+      const out = document.getElementById("github-scan-result");
+      try {
+        const res = await api("/connectors/github/scan", {
+          method: "POST",
+          body: JSON.stringify({ repo: repo || undefined, branch: branch || undefined }),
+        });
+        await refreshAll({ persistBackup: true });
+        out.textContent = `${res.repository}@${res.branch} (${res.authenticated ? "auth" : "public"}) · ${res.files_inspected} manifests · ${res.findings.length} finding(s)`;
+        showToast(`GitHub scan complete: ${res.findings.length} finding(s) in ${res.repository}`);
+      } catch (err) {
+        out.textContent = err.message || "GitHub scan failed";
+        showToast(err.message || "GitHub scan failed", true);
+      }
+    });
+  }
+
+  const saasFileInput = document.getElementById("saas-file-input");
+  if (saasFileInput) {
+    saasFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      document.getElementById("saas-import-data").value = text;
+      e.target.value = "";
+      showToast(`Loaded '${file.name}' — click Analyze & Import`);
+    });
+  }
+
   document.getElementById("saas-import-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const data = document.getElementById("saas-import-data").value;
@@ -2628,6 +2708,18 @@
       showToast(err.message, true);
     }
   });
+
+  const telFileInput = document.getElementById("telemetry-file-input");
+  if (telFileInput) {
+    telFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      document.getElementById("telemetry-logs-input").value = text;
+      e.target.value = "";
+      showToast(`Loaded '${file.name}' — click Analyze Gateway Logs`);
+    });
+  }
 
   document.getElementById("telemetry-scan-form").addEventListener("submit", async (e) => {
     e.preventDefault();

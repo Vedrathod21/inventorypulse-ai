@@ -33,6 +33,14 @@ export const KNOWN_EMBEDDED_AI_SAAS: KnownSaasAiVendor[] = [
   { vendor: "OpenAI", product: "ChatGPT Enterprise / Team", match: /\bchatgpt\b|\bopenai\b/i, purpose: "General-purpose generative AI assistant", data_categories: ["prompt_inputs", "internal_docs"], default_risk: RiskLevel.LIMITED },
   { vendor: "Anthropic", product: "Claude Team / Enterprise", match: /\bclaude\b|\banthropic\b/i, purpose: "General-purpose LLM reasoning and analysis", data_categories: ["prompt_inputs", "internal_docs"], default_risk: RiskLevel.LIMITED },
   { vendor: "Google", product: "Google Workspace Gemini", match: /\bgemini\b|\bgoogle workspace\b/i, purpose: "Embedded AI in Docs, Gmail, Sheets, and Meet", data_categories: ["internal_docs", "email"], default_risk: RiskLevel.LIMITED },
+  { vendor: "Anysphere", product: "Cursor AI IDE", match: /\bcursor\b/i, purpose: "AI-native code generation and codebase indexing", data_categories: ["source_code"], default_risk: RiskLevel.LIMITED },
+  { vendor: "Perplexity", product: "Perplexity Enterprise Pro", match: /\bperplexity\b/i, purpose: "Web-grounded research synthesis and enterprise search", data_categories: ["internal_queries", "uploaded_docs"], default_risk: RiskLevel.LIMITED },
+  { vendor: "ServiceNow", product: "ServiceNow Now Assist", match: /\bservicenow\b|\bnow assist\b/i, purpose: "ITSM ticket summarization and workflow automation", data_categories: ["it_incidents", "employee_data"], default_risk: RiskLevel.LIMITED },
+  { vendor: "Snowflake", product: "Snowflake Cortex AI", match: /\bsnowflake\b|\bcortex\b/i, purpose: "In-warehouse LLM SQL inference and document AI", data_categories: ["enterprise_data_warehouse"], default_risk: RiskLevel.HIGH },
+  { vendor: "Databricks", product: "Databricks Assistant / Mosaic AI", match: /\bdatabricks\b|\bmosaic\b/i, purpose: "Notebook AI copilot and managed LLM model serving", data_categories: ["analytics_data", "training_datasets"], default_risk: RiskLevel.HIGH },
+  { vendor: "Canva", product: "Canva Magic Studio", match: /\bcanva\b/i, purpose: "Generative design copy and image synthesis", data_categories: ["marketing_assets"], default_risk: RiskLevel.MINIMAL },
+  { vendor: "Adobe", product: "Adobe Firefly Enterprise", match: /\badobe\b|\bfirefly\b/i, purpose: "Generative creative asset authoring across Creative Cloud", data_categories: ["brand_assets"], default_risk: RiskLevel.MINIMAL },
+  { vendor: "Zapier", product: "Zapier AI / Central", match: /\bzapier\b/i, purpose: "Automated workflow orchestration with AI agent steps", data_categories: ["cross_app_webhooks"], default_risk: RiskLevel.LIMITED },
 ];
 
 export interface SaasCatalogMatch {
@@ -84,18 +92,39 @@ function extractEntries(raw: string, format: "auto" | "json" | "csv"): Array<{ n
   const looksJson = format === "json" || (format === "auto" && (trimmed.startsWith("[") || trimmed.startsWith("{")));
   if (looksJson) {
     const parsed = JSON.parse(trimmed) as unknown;
+    const recObj = typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>) : null;
     const arr = Array.isArray(parsed)
       ? parsed
-      : typeof parsed === "object" && parsed !== null && Array.isArray((parsed as { apps?: unknown[] }).apps)
-        ? (parsed as { apps: unknown[] }).apps
-        : [parsed];
+      : recObj && Array.isArray(recObj.apps)
+        ? recObj.apps
+        : recObj && Array.isArray(recObj.logs)
+          ? recObj.logs
+          : recObj && Array.isArray(recObj.items)
+            ? recObj.items
+            : recObj && Array.isArray(recObj.integrations)
+              ? recObj.integrations
+              : [parsed];
     return arr
       .map((item) => {
         if (typeof item === "string") return { name: item.trim() };
         if (typeof item === "object" && item !== null) {
           const rec = item as Record<string, unknown>;
-          const name = String(rec.name ?? rec.app ?? rec.application ?? rec.vendor ?? rec.label ?? "").trim();
-          const owner = typeof rec.owner === "string" && rec.owner.trim() ? rec.owner.trim() : null;
+          const name = String(
+            rec.name ??
+              rec.app ??
+              rec.application ??
+              rec.app_type ??
+              rec.service_type ??
+              rec.vendor ??
+              rec.label ??
+              rec.title ??
+              "",
+          ).trim();
+          const owner =
+            typeof (rec.owner ?? rec.user_name ?? rec.admin) === "string" &&
+            String(rec.owner ?? rec.user_name ?? rec.admin).trim()
+              ? String(rec.owner ?? rec.user_name ?? rec.admin).trim()
+              : null;
           return { name, owner };
         }
         return { name: "" };

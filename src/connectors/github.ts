@@ -16,6 +16,7 @@ export interface GitHubScanFinding {
 export interface GitHubScanResult {
   connector: "github_live";
   mode: "live";
+  authenticated: boolean;
   repository: string;
   branch: string;
   files_inspected: number;
@@ -89,11 +90,11 @@ export async function runLiveGitHubScan(options?: {
 }): Promise<GitHubScanResult> {
   const token = (options?.token ?? process.env.GITHUB_TOKEN ?? "").trim();
   const repo = (options?.repo ?? process.env.GITHUB_REPO ?? "").trim();
-  const branch = (options?.branch ?? process.env.GITHUB_BRANCH ?? "main").trim() || "main";
+  const explicitBranch = (options?.branch ?? process.env.GITHUB_BRANCH ?? "").trim();
 
-  if (!token || !repo) {
+  if (!repo) {
     throw new ConnectorNotConfiguredError(
-      "GitHub live connector is not configured. Set GITHUB_TOKEN and GITHUB_REPO (owner/repo) in server environment variables.",
+      "GitHub repository not specified. Pass 'repo' (owner/repo) for public repositories or set GITHUB_REPO (plus GITHUB_TOKEN for private repos) in server environment variables.",
     );
   }
 
@@ -101,17 +102,37 @@ export async function runLiveGitHubScan(options?: {
   if (!REPO_PATTERN.test(repo)) {
     throw new Error("Invalid GITHUB_REPO format. Expected 'owner/repo'.");
   }
-  if (!BRANCH_PATTERN.test(branch) || branch.includes("..")) {
+  if (explicitBranch && (!BRANCH_PATTERN.test(explicitBranch) || explicitBranch.includes(".."))) {
     throw new Error("Invalid branch name.");
   }
 
   const doFetch = options?.fetchImpl ?? fetch;
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
-    Authorization: `Bearer ${token}`,
-    "User-Agent": "InventoryPulse-AI-Connector/2.1",
+    "User-Agent": "InventoryPulse-AI-Connector/2.6",
     "X-GitHub-Api-Version": "2022-11-28",
   };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  let branch = explicitBranch || "main";
+  if (!explicitBranch) {
+    try {
+      const repoMetaRes = await doFetch(`https://api.github.com/repos/${repo}`, {
+        headers,
+        signal: AbortSignal.timeout(8_000),
+      });
+      if (repoMetaRes.ok) {
+        const meta = (await repoMetaRes.json()) as { default_branch?: string };
+        if (meta.default_branch && BRANCH_PATTERN.test(meta.default_branch) && !meta.default_branch.includes("..")) {
+          branch = meta.default_branch;
+        }
+      }
+    } catch {
+      // Fallback to main if repo metadata lookup fails
+    }
+  }
 
   const treeUrl = `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`;
   const treeRes = await doFetch(treeUrl, {
@@ -120,6 +141,11 @@ export async function runLiveGitHubScan(options?: {
   });
 
   if (!treeRes.ok) {
+    if (!token && (treeRes.status === 401 || treeRes.status === 403 || treeRes.status === 404)) {
+      throw new Error(
+        `GitHub tree lookup failed (HTTP ${treeRes.status}). Public repositories scan without a token; for private repositories or higher rate limits, set GITHUB_TOKEN in server environment variables.`,
+      );
+    }
     throw new Error(`GitHub tree lookup failed (HTTP ${treeRes.status}). Check repository name, branch, and token scope.`);
   }
 
@@ -206,6 +232,7 @@ export async function runLiveGitHubScan(options?: {
   return {
     connector: "github_live",
     mode: "live",
+    authenticated: Boolean(token),
     repository: repo,
     branch,
     files_inspected: candidates.length,

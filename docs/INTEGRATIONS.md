@@ -15,7 +15,7 @@ This guide documents how each connector and database bridge works, which integra
 | Local Workspace Code Scanner | `code_local_live` | **Live** (no creds needed) | Optional `CODE_SCAN_ROOT` |
 | SaaS SSO / Procurement Importer | `saas_catalog_live` | **Live** (CSV/JSON upload or `SAAS_CATALOG_PATH`) | Optional `SAAS_CATALOG_PATH` |
 | API Gateway Telemetry Analyzer | `telemetry_log_live` | **Live** (log paste/upload or `TELEMETRY_LOG_PATH`) | Optional `TELEMETRY_LOG_PATH` |
-| GitHub Repository Manifest Scanner | `github_live` | **Live when configured** (`503` otherwise) | `GITHUB_TOKEN`, `GITHUB_REPO`, optional `GITHUB_BRANCH` |
+| GitHub Repository Manifest Scanner | `github_live` | **Live for public `owner/repo`** (`GITHUB_TOKEN` for private) | Optional `GITHUB_REPO`, `GITHUB_TOKEN`, `GITHUB_BRANCH` |
 | Slack Workspace AI Discovery | `slack_live` | **Live when configured** | `SLACK_BOT_TOKEN` |
 | Notion Workspace AI Discovery | `notion_live` | **Live when configured** | `NOTION_TOKEN` |
 | Online SQLite Hot Backup & Postgres SQL Dump | `/db/sqlite/backup/download`, `/db/postgres/dump.sql` | **Live** (no external creds needed) | None |
@@ -39,23 +39,23 @@ Scans project files and manifests (`package.json`, `requirements.txt`, `pyprojec
 
 ## 2. GitHub Repository Scanner (`POST /connectors/github/scan`)
 
-Fetches up to 15 manifest files via the GitHub REST API (`https://api.github.com/repos/...`) and identifies 15 AI SDK patterns with confidence scores and file-path evidence.
+Fetches up to 15 manifest files via the GitHub REST API (`https://api.github.com/repos/...`) and identifies 15 AI SDK patterns with confidence scores and file-path evidence. Public `owner/repo` repositories scan without a token and automatically detect `default_branch` when `branch` is omitted.
 
-- **Required Env Vars:**
+- **Optional Env Vars (required for private repositories / automated pulses):**
   ```env
-  GITHUB_TOKEN=ghp_read_only_repo_token
   GITHUB_REPO=organization/repository
+  GITHUB_TOKEN=ghp_read_only_repo_token
   GITHUB_BRANCH=main
   ```
 - **Token Scope:** Fine-grained read-only `Contents: Read` permission on the target repository.
-- **Unconfigured Behavior:** Returns HTTP `503` with `{ "configured": false }` rather than fabricating results.
+- **Missing Repo Behavior:** Returns HTTP `503` with `{ "configured": false }` when neither `repo` nor `GITHUB_REPO` is specified.
 
 ---
 
 ## 3. SaaS Embedded-AI Catalog & Live Probes
 
-### A. CSV / JSON Import (`POST /connectors/saas/import`)
-Matches exported SSO app inventories (Okta, Entra ID, Google Workspace) or procurement vendor lists against 17 embedded-AI SaaS products (Salesforce, Slack, Notion, Zoom, Atlassian, Microsoft 365, etc.).
+### A. CSV / JSON File Upload & Import (`POST /connectors/saas/import`)
+Matches uploaded or pasted SSO app inventories (Okta, Entra ID, Google Workspace, Slack app exports, Notion CSVs) or procurement vendor lists against **25** embedded-AI SaaS products (Salesforce, Slack, Notion, Cursor, Perplexity, ServiceNow, Snowflake, Databricks, Zoom, Atlassian, Microsoft 365, etc.).
 
 ```json
 {

@@ -573,7 +573,7 @@ export class EnterpriseGovernanceStore {
   }
 
   getConnectors(): ConnectorStatus[] {
-    const githubLive = Boolean(process.env.GITHUB_TOKEN?.trim() && process.env.GITHUB_REPO?.trim());
+    const githubRepoSet = Boolean(process.env.GITHUB_REPO?.trim());
     const slackLive = Boolean(process.env.SLACK_BOT_TOKEN?.trim());
     const notionLive = Boolean(process.env.NOTION_TOKEN?.trim());
     const saasAutoFile = Boolean(process.env.SAAS_CATALOG_PATH?.trim());
@@ -594,12 +594,12 @@ export class EnterpriseGovernanceStore {
         name: "SaaS SSO / Procurement Analyzer",
         category: "saas",
         mode: "live_ready",
-        description: "Parses real CSV/JSON vendor exports and matches 17 known embedded-AI SaaS products automatically.",
+        description: "Parses real CSV/JSON vendor exports and matches 25 known embedded-AI SaaS products automatically.",
         required_env: [],
         last_run_at: this.getConnectorRun("saas_catalog_live"),
         setup_hint: saasAutoFile
           ? "Live import ready + SAAS_CATALOG_PATH configured for automated live pulses."
-          : "Live import ready. Paste/upload CSV/JSON below or set SAAS_CATALOG_PATH for automated live pulses.",
+          : "Live import ready. Upload CSV/JSON files below or set SAAS_CATALOG_PATH for automated live pulses.",
       },
       {
         id: "telemetry_log_live",
@@ -611,19 +611,19 @@ export class EnterpriseGovernanceStore {
         last_run_at: this.getConnectorRun("telemetry_log_live"),
         setup_hint: telemetryAutoFile
           ? "Live import ready + TELEMETRY_LOG_PATH configured for automated live pulses."
-          : "Live now. Paste outbound proxy logs below or set TELEMETRY_LOG_PATH for automated live pulses.",
+          : "Live now. Upload or paste outbound proxy logs below or set TELEMETRY_LOG_PATH for automated live pulses.",
       },
       {
         id: "github_live",
         name: "GitHub Repository Connector",
         category: "cloud",
-        mode: githubLive ? "live_ready" : "live_unconfigured",
-        description: "Scans a configured GitHub repository tree for AI SDK manifests using the GitHub REST API.",
-        required_env: ["GITHUB_TOKEN", "GITHUB_REPO"],
+        mode: githubRepoSet ? "live_ready" : "live_unconfigured",
+        description: "Scans public owner/repo repositories directly or private repos (with GITHUB_TOKEN) for AI SDK manifests.",
+        required_env: ["GITHUB_REPO"],
         last_run_at: this.getConnectorRun("github_live"),
-        setup_hint: githubLive
-          ? "Configured via server environment variables."
-          : "Not configured: set GITHUB_TOKEN and GITHUB_REPO in server environment variables.",
+        setup_hint: githubRepoSet
+          ? "Configured via GITHUB_REPO for automated pulses (public repos work tokenless; set GITHUB_TOKEN for private repos)."
+          : "Scan any public owner/repo live in Workbench below, or set GITHUB_REPO (+ GITHUB_TOKEN for private repos).",
       },
       {
         id: "slack_live",

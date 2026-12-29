@@ -1543,10 +1543,47 @@ const tests: Array<[string, () => void | Promise<void>]> = [
 
         const diag = (await (await fetch(`${base}/connectors/diagnostics`)).json()) as {
           storage: { sqlite_wal_active: boolean };
-          connectors: { code_local_live: { live_ready: boolean } };
+          connectors: {
+            code_local_live: { live_ready: boolean };
+            github_live: { public_repo_scan_ready: boolean };
+          };
         };
         assert.equal(diag.storage.sqlite_wal_active, true);
         assert.equal(diag.connectors.code_local_live.live_ready, true);
+        assert.equal(diag.connectors.github_live.public_repo_scan_ready, true);
+
+        // Tokenless public GitHub scan auto-detects default_branch without Authorization header
+        const { runLiveGitHubScan } = await import("../src/connectors/github.js");
+        const { analyzeSaasCatalog } = await import("../src/connectors/saasCatalog.js");
+        let sawAuthHeader = false;
+        const pubPkg = Buffer.from(JSON.stringify({ dependencies: { "@google/genai": "^1.0.0" } })).toString("base64");
+        const pubGh = await runLiveGitHubScan({
+          repo: "public-org/genai-demo",
+          fetchImpl: (async (input, init) => {
+            const url = String(input);
+            const hdrs = (init?.headers ?? {}) as Record<string, string>;
+            if (hdrs.Authorization) sawAuthHeader = true;
+            if (url.endsWith("/repos/public-org/genai-demo")) {
+              return new Response(JSON.stringify({ default_branch: "master" }), { status: 200 });
+            }
+            if (url.includes("/git/trees/master")) {
+              return new Response(JSON.stringify({ tree: [{ path: "package.json", type: "blob", size: 80 }] }), { status: 200 });
+            }
+            return new Response(JSON.stringify({ encoding: "base64", content: pubPkg }), { status: 200 });
+          }) as typeof fetch,
+        });
+        assert.equal(sawAuthHeader, false);
+        assert.equal(pubGh.authenticated, false);
+        assert.equal(pubGh.branch, "master");
+        assert.equal(pubGh.findings.length, 1);
+
+        const saasExpanded = analyzeSaasCatalog(
+          JSON.stringify({ apps: [{ name: "Cursor IDE", owner: "Platform" }, { name: "Snowflake Cortex" }] }),
+          "json",
+        );
+        assert.equal(saasExpanded.matches.length, 2);
+        assert.ok(saasExpanded.systems_found.some((s) => s.name === "Cursor AI IDE"));
+        assert.ok(saasExpanded.systems_found.some((s) => s.name === "Snowflake Cortex AI"));
 
         const livePulseRes = await fetch(`${base}/pulse?mode=live`, { method: "POST" });
         assert.equal(livePulseRes.status, 200);

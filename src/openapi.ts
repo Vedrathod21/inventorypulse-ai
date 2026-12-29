@@ -87,7 +87,7 @@ export const openApiSpec = {
     },
     "/exports/history": { get: { summary: "List recorded export provenance history and SHA-256 digests", responses: { "200": { description: "Array of ExportHistoryEntry" } } } },
     "/audit/import": { post: { summary: "Import or merge JSON register payload (admin, governor)", responses: { "200": { description: "Imported counts" } } } },
-    "/connectors/github/scan": { post: { summary: "Execute live SSRF-safe GitHub REST manifest scan (requires GITHUB_TOKEN + GITHUB_REPO)", responses: { "200": { description: "Scan findings" }, "503": { description: "Connector not configured" } } } },
+    "/connectors/github/scan": { post: { summary: "Execute live SSRF-safe GitHub REST manifest scan (public owner/repo works tokenless; GITHUB_TOKEN enables private repos)", responses: { "200": { description: "Scan findings" }, "503": { description: "Repository not specified" } } } },
     "/policies": {
       get: { summary: "List configurable governance policies", responses: { "200": { description: "Array of GovernancePolicy" } } },
       post: { summary: "Create governance policy", responses: { "201": { description: "Created policy" } } },
@@ -113,7 +113,7 @@ export const openApiSpec = {
     "/db/postgres/verify": { post: { summary: "Verify live PostgreSQL connection and optionally apply schema migration", responses: { "200": { description: "Verified" }, "503": { description: "DATABASE_URL not configured" } } } },
     "/db/postgres/sync": { post: { summary: "Transactional zero-loss sync from SQLite WAL to PostgreSQL", responses: { "200": { description: "Synced row counts" }, "503": { description: "DATABASE_URL not configured" } } } },
     "/connectors/code/scan-local": { post: { summary: "Live workspace filesystem scan for 16 AI SDK signatures with line-level evidence", responses: { "200": { description: "LocalCodeScanResult" } } } },
-    "/connectors/saas/import": { post: { summary: "Analyze real CSV/JSON SSO or procurement vendor export against 17 embedded-AI SaaS products", responses: { "200": { description: "SaasImportResult" } } } },
+    "/connectors/saas/import": { post: { summary: "Analyze real CSV/JSON SSO, Slack, Notion, or procurement vendor export against 25 embedded-AI SaaS products", responses: { "200": { description: "SaasImportResult" } } } },
     "/connectors/saas/probe-live": { post: { summary: "Check configured SLACK_BOT_TOKEN and NOTION_TOKEN API connections", responses: { "200": { description: "Provider statuses" } } } },
     "/connectors/telemetry/scan": { post: { summary: "Parse real API gateway/proxy logs for 15 AI provider endpoints and model hints", responses: { "200": { description: "TelemetryScanResult" } } } },
   },

@@ -66,7 +66,7 @@ export async function runLiveConnectorPulse(options: {
       options.governance.recordConnectorRun("code_local_live");
       const codeSystems = [...localRes.systems_found];
       let ghDetail = "";
-      if (process.env.GITHUB_TOKEN?.trim() && process.env.GITHUB_REPO?.trim()) {
+      if (process.env.GITHUB_REPO?.trim()) {
         try {
           const gh = await runLiveGitHubScan({ fetchImpl: options.fetchImpl });
           options.governance.recordConnectorRun("github_live");
@@ -255,8 +255,11 @@ export function getConnectorDiagnostics() {
         code_scan_root_override: Boolean(process.env.CODE_SCAN_ROOT?.trim()),
       },
       github_live: {
-        live_ready: Boolean(process.env.GITHUB_TOKEN?.trim() && process.env.GITHUB_REPO?.trim()),
-        required_env: ["GITHUB_TOKEN", "GITHUB_REPO"],
+        live_ready: true,
+        public_repo_scan_ready: true,
+        default_repo_configured: Boolean(process.env.GITHUB_REPO?.trim()),
+        token_configured: Boolean(process.env.GITHUB_TOKEN?.trim()),
+        required_env_for_private: ["GITHUB_TOKEN", "GITHUB_REPO"],
       },
       saas_catalog_live: {
         live_ready: true,
